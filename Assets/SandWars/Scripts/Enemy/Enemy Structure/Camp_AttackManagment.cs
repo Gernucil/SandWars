@@ -1,15 +1,12 @@
-using System;
-using System.Collections;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 public class Camp_AttackManagment : MonoBehaviour
 {
     public static Camp_AttackManagment instance;
     [SerializeField] private Transform _playerBase;
     [SerializeField] private Transform _collectionPoint;
-    public bool bib;
-
-    private WaitForSeconds _delay = new(1);
+    private Vector3 position;
     private void Awake()
     {
         if (instance == null)
@@ -25,15 +22,14 @@ public class Camp_AttackManagment : MonoBehaviour
     
     private void AttackBase(bool check)
     {
-        bib = check;
-        Vector3 position;
-        if (bib)
-            position = _playerBase.position;
-        else position = _collectionPoint.position;
+        if (check) position = _playerBase.position;
+        if (!check) position = _collectionPoint.position;
         
+    }
+    private void TimeTickUpdate(TimeTickSystem.OnTickEventArgs e)
+    {
         EventBus.SetPointToGo(this, position);
     }
-
     private void GetPlayerBasePosition(Transform playerBasePosition)
     {
         _playerBase = playerBasePosition;
@@ -48,11 +44,13 @@ public class Camp_AttackManagment : MonoBehaviour
     }
     private void SubscribeEvent()
     {
+        TimeTickSystem.OnTick += TimeTickUpdate;
         UI_SkeletonTimer.IsAttackTime += AttackBase;
         CoreStats.CoreTransform += GetPlayerBasePosition;
     }
     private void UnsubscribeEvent()
     {
+        TimeTickSystem.OnTick -= TimeTickUpdate;
         UI_SkeletonTimer.IsAttackTime -= AttackBase;
         CoreStats.CoreTransform -= GetPlayerBasePosition;
     }

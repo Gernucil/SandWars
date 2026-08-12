@@ -1,4 +1,3 @@
-using NUnit.Framework;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -13,7 +12,7 @@ public static class Cleaning
     {
         for (int i = list.Count - 1; i >= 0; i--)
         {
-            if (list[i] == null || (list[i] as MonoBehaviour) != null)
+            if (list[i] == null || (list[i] as MonoBehaviour) == null)
             {
                 list.RemoveAt(i);
             }

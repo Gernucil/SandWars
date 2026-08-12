@@ -1,10 +1,8 @@
 using UnityEngine;
-using UnityEngine.Rendering;
 
 [RequireComponent(typeof(CharacterController))]
 public class PlayerMovement : MonoBehaviour
 {
-    public static PlayerMovement instance;
     ////////////////////////////////////////
     [Header("Характеристики передвижения персонажа")]
     [SerializeField, Range(0.1f, 2f), Min(0.1f)] private float _rotateSpeed = 1f;
@@ -57,7 +55,7 @@ public class PlayerMovement : MonoBehaviour
         if (_ctrl.isGrounded && Input.GetKey(KeyCode.Space))
         {
             _velocity.y = 0;
-            _velocity.y = Mathf.Sqrt(2f * Mathf.Abs(_gravity) * _jumpForce); ;
+            _velocity.y = Mathf.Sqrt(2f * Mathf.Abs(_gravity) * _jumpForce);
         }
         else
         {
@@ -67,10 +65,10 @@ public class PlayerMovement : MonoBehaviour
             }
         }
         _direction = new Vector2(Input.GetAxis("Horizontal"), Input.GetAxis("Vertical"));
-        _direction *= (Input.GetKey(KeyCode.LeftShift) ? _speedRun : _speedWalk) * Time.deltaTime;
+        _direction *= (Input.GetKey(KeyCode.LeftShift) ? _speedRun : _speedWalk);
         Vector3 move = Quaternion.Euler(0, MainCamera.transform.eulerAngles.y, 0) * new Vector3(_direction.x, 0, _direction.y);
         
-        Velocity = new Vector3(move.x, Velocity.y, move.z);
+        Velocity = new Vector3(move.x, Velocity.y, move.z) * Time.deltaTime;
 
         _ctrl.Move(Velocity);
     }
