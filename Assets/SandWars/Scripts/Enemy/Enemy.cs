@@ -1,4 +1,4 @@
-using System;
+п»їusing System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -15,7 +15,7 @@ public class Enemy : MonoBehaviour
     private NavMeshPath _path;
     [SerializeField] private int _currentCornerIndex;
 
-    [SerializeField, Tooltip("Радиус поиска ближашей валидной точки вокруг точки назначения")] private float _maxDistance;
+    [SerializeField, Tooltip("Р Р°РґРёСѓСЃ РїРѕРёСЃРєР° Р±Р»РёР¶Р°С€РµР№ РІР°Р»РёРґРЅРѕР№ С‚РѕС‡РєРё РІРѕРєСЂСѓРі С‚РѕС‡РєРё РЅР°Р·РЅР°С‡РµРЅРёСЏ")] private float _maxDistance;
     [SerializeField] private float _cornerReachDistance;
 
     [SerializeField] private Transform grandParent;

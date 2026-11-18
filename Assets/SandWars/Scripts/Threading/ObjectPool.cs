@@ -1,8 +1,8 @@
-using System;
+п»їusing System;
 using System.Collections.Generic;
 using UnityEngine;
 /// <summary>
-/// Может принимать как один Transform, так и List<Transform> для случайного спавна на разных точках
+/// РњРѕР¶РµС‚ РїСЂРёРЅРёРјР°С‚СЊ РєР°Рє РѕРґРёРЅ Transform, С‚Р°Рє Рё List<Transform> РґР»СЏ СЃР»СѓС‡Р°Р№РЅРѕРіРѕ СЃРїР°РІРЅР° РЅР° СЂР°Р·РЅС‹С… С‚РѕС‡РєР°С…
 /// </summary>
 /// <typeparam name="T"></typeparam>
 public class ObjectPool<T> where T : MonoBehaviour
@@ -15,8 +15,8 @@ public class ObjectPool<T> where T : MonoBehaviour
     {
         if (initialSize < 0) throw new ArgumentOutOfRangeException(nameof(initialSize), $"Initial size must be non-negative, got {initialSize}");
 
-        this.prefab = prefab ?? throw new ArgumentNullException(nameof(prefab), $"префаб пустой дура");
-        this.parent = parent != null ? parent : throw new ArgumentNullException(nameof(parent), $"родителя нет дура");
+        this.prefab = prefab ?? throw new ArgumentNullException(nameof(prefab), $"РїСЂРµС„Р°Р± РїСѓСЃС‚РѕР№ РґСѓСЂР°");
+        this.parent = parent != null ? parent : throw new ArgumentNullException(nameof(parent), $"СЂРѕРґРёС‚РµР»СЏ РЅРµС‚ РґСѓСЂР°");
 
         for (int i = 0; i < initialSize; i++)
         {

@@ -1,4 +1,4 @@
-using Unity.Burst;
+п»їusing Unity.Burst;
 using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
@@ -25,7 +25,7 @@ public struct Enemy_MoveJob : IJobParallelForTransform
         float3 currentPos = InputPositions[index];
         var random = new Unity.Mathematics.Random(RandomSeed + (uint)index);
 
-        // --- 1. Движение к цели ---
+        // --- 1. Р”РІРёР¶РµРЅРёРµ Рє С†РµР»Рё ---
         float3 toTarget = TargetPoint - currentPos;
         float distToTarget = math.length(toTarget);
 
@@ -35,14 +35,14 @@ public struct Enemy_MoveJob : IJobParallelForTransform
             desiredVelocity = math.normalize(toTarget) * Speed;
         }
 
-        // --- 2. Избегание соседей через Spatial Hash Grids ---
+        // --- 2. РР·Р±РµРіР°РЅРёРµ СЃРѕСЃРµРґРµР№ С‡РµСЂРµР· Spatial Hash Grids ---
         float3 separationForce = float3.zero;
         int neighborCount = 0;
 
-        // Координаты текущей ячейки
+        // РљРѕРѕСЂРґРёРЅР°С‚С‹ С‚РµРєСѓС‰РµР№ СЏС‡РµР№РєРё
         int3 cellCoords = (int3)math.floor(currentPos / CellSize);
 
-        // Проходим по 3x3x3 соседним ячейкам
+        // РџСЂРѕС…РѕРґРёРј РїРѕ 3x3x3 СЃРѕСЃРµРґРЅРёРј СЏС‡РµР№РєР°Рј
         for (int x = -1; x <= 5; x++)
         {
             for (int y = -1; y <= 5; y++)
@@ -52,22 +52,22 @@ public struct Enemy_MoveJob : IJobParallelForTransform
                     int3 neighborCell = cellCoords + new int3(x, y, z);
                     int hash = (int)math.hash(neighborCell);
 
-                    // Получаем итератор по всем юнитам в этой ячейке
+                    // РџРѕР»СѓС‡Р°РµРј РёС‚РµСЂР°С‚РѕСЂ РїРѕ РІСЃРµРј СЋРЅРёС‚Р°Рј РІ СЌС‚РѕР№ СЏС‡РµР№РєРµ
                     var bucket = Grid.GetValuesForKey(hash);
                     while (bucket.MoveNext())
                     {
                         int otherIndex = bucket.Current;
-                        if (otherIndex == index) break; // Пропускаем себя
+                        if (otherIndex == index) break; // РџСЂРѕРїСѓСЃРєР°РµРј СЃРµР±СЏ
 
                         float3 otherPos = InputPositions[otherIndex];
                         float3 diff = currentPos - otherPos;
                         float distSq = math.lengthsq(diff);
 
-                        // Если сосед слишком близко
+                        // Р•СЃР»Рё СЃРѕСЃРµРґ СЃР»РёС€РєРѕРј Р±Р»РёР·РєРѕ
                         if (distSq < SeparationRadius * SeparationRadius && distSq > 0.001f)
                         {
                             float dist = math.sqrt(distSq);
-                            // Чем ближе, тем сильнее отталкиваемся
+                            // Р§РµРј Р±Р»РёР¶Рµ, С‚РµРј СЃРёР»СЊРЅРµРµ РѕС‚С‚Р°Р»РєРёРІР°РµРјСЃСЏ
                             float strength = (SeparationRadius - dist)  / SeparationRadius;
                             separationForce += math.normalize(diff) * (strength * 2);
                             neighborCount++;
@@ -77,17 +77,17 @@ public struct Enemy_MoveJob : IJobParallelForTransform
             }
         }
 
-        // --- 3. Итоговый расчет позиции ---
+        // --- 3. РС‚РѕРіРѕРІС‹Р№ СЂР°СЃС‡РµС‚ РїРѕР·РёС†РёРё ---
         float3 finalVelocity = new(desiredVelocity);
 
-        // Если есть соседи, добавляем силу отталкивания
+        // Р•СЃР»Рё РµСЃС‚СЊ СЃРѕСЃРµРґРё, РґРѕР±Р°РІР»СЏРµРј СЃРёР»Сѓ РѕС‚С‚Р°Р»РєРёРІР°РЅРёСЏ
         if (neighborCount > 0)
         {
-            // Усиливаем отталкивание, чтобы оно могло пересилить движение к цели
+            // РЈСЃРёР»РёРІР°РµРј РѕС‚С‚Р°Р»РєРёРІР°РЅРёРµ, С‡С‚РѕР±С‹ РѕРЅРѕ РјРѕРіР»Рѕ РїРµСЂРµСЃРёР»РёС‚СЊ РґРІРёР¶РµРЅРёРµ Рє С†РµР»Рё
             finalVelocity += separationForce * (Speed * 5.0f);
         }
         
-        // Если скорость получилась 0 (застрял), добавляем случайный шум
+        // Р•СЃР»Рё СЃРєРѕСЂРѕСЃС‚СЊ РїРѕР»СѓС‡РёР»Р°СЃСЊ 0 (Р·Р°СЃС‚СЂСЏР»), РґРѕР±Р°РІР»СЏРµРј СЃР»СѓС‡Р°Р№РЅС‹Р№ С€СѓРј
         if (math.lengthsq(finalVelocity) < 0.01f)
         {
             finalVelocity = 0.5f * Speed * new float3(random.NextFloat(-1, 1));
@@ -95,7 +95,7 @@ public struct Enemy_MoveJob : IJobParallelForTransform
         finalVelocity.y = 0;
         float3 newPos = currentPos + finalVelocity * DeltaTime;
 
-        // Ограничение скорости (опционально)
+        // РћРіСЂР°РЅРёС‡РµРЅРёРµ СЃРєРѕСЂРѕСЃС‚Рё (РѕРїС†РёРѕРЅР°Р»СЊРЅРѕ)
         // newPos = currentPos + math.clamp(finalVelocity, -Speed, Speed) * DeltaTime;
 
         OutputPositions[index] = newPos;

@@ -1,4 +1,4 @@
-using System;
+п»їusing System;
 using UnityEngine;
 
 public class Camp_OverlapCast : MonoBehaviour
@@ -13,7 +13,7 @@ public class Camp_OverlapCast : MonoBehaviour
     [SerializeField] private DrawGizmosType _drawGizmosType;
     [SerializeField] private Color _gizmosColor = Color.cyan;
     [SerializeField] private Collider[] _overlapResults = new Collider[1];
-    [SerializeField, Tooltip("Время для поиска игрока на территории лагеря")] private float _time;
+    [SerializeField, Tooltip("Р’СЂРµРјСЏ РґР»СЏ РїРѕРёСЃРєР° РёРіСЂРѕРєР° РЅР° С‚РµСЂСЂРёС‚РѕСЂРёРё Р»Р°РіРµСЂСЏ")] private float _time;
 
     private int _overlapResultsCount;
     private bool _isAttackTime;
@@ -53,7 +53,7 @@ public class Camp_OverlapCast : MonoBehaviour
             TimeTickSystem.OnTick -= TimeUpdate;
         }
     }
-    private bool TryFindEnemies() // спрашиваем у сферы коснулся ли её кто-то и передаём результат в переменную
+    private bool TryFindEnemies() // СЃРїСЂР°С€РёРІР°РµРј Сѓ СЃС„РµСЂС‹ РєРѕСЃРЅСѓР»СЃСЏ Р»Рё РµС‘ РєС‚Рѕ-С‚Рѕ Рё РїРµСЂРµРґР°С‘Рј СЂРµР·СѓР»СЊС‚Р°С‚ РІ РїРµСЂРµРјРµРЅРЅСѓСЋ
     {
         var position = _overlapStartPoint.TransformPoint(_offset);
 
@@ -61,7 +61,7 @@ public class Camp_OverlapCast : MonoBehaviour
 
         return _overlapResultsCount > 0;
     }
-    private void TryMoveToEnemies() // ищем в списке коснувшихся сферы нужные нам компоненты, чтобы обратиться к ним
+    private void TryMoveToEnemies() // РёС‰РµРј РІ СЃРїРёСЃРєРµ РєРѕСЃРЅСѓРІС€РёС…СЃСЏ СЃС„РµСЂС‹ РЅСѓР¶РЅС‹Рµ РЅР°Рј РєРѕРјРїРѕРЅРµРЅС‚С‹, С‡С‚РѕР±С‹ РѕР±СЂР°С‚РёС‚СЊСЃСЏ Рє РЅРёРј
     {
         for (int i = 0; i < _overlapResultsCount; i++)
         {
@@ -70,7 +70,7 @@ public class Camp_OverlapCast : MonoBehaviour
             FindPosition?.Invoke(controller.transform.position);
         }
     }
-    private int OverlapSphere(Vector3 position) //кастуем сферу в мире, чтобы обнаружить касающихся сферы коллайдеры
+    private int OverlapSphere(Vector3 position) //РєР°СЃС‚СѓРµРј СЃС„РµСЂСѓ РІ РјРёСЂРµ, С‡С‚РѕР±С‹ РѕР±РЅР°СЂСѓР¶РёС‚СЊ РєР°СЃР°СЋС‰РёС…СЃСЏ СЃС„РµСЂС‹ РєРѕР»Р»Р°Р№РґРµСЂС‹
     {
         return Physics.OverlapSphereNonAlloc(position, radius: _sphereRadius, _overlapResults, _searchLayerMask.value, _queryTriggerInteraction);
     }

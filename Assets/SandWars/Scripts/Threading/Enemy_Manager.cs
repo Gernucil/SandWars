@@ -1,4 +1,4 @@
-using System;
+п»їusing System;
 using System.Collections.Generic;
 using Unity.Collections;
 using Unity.Jobs;
@@ -12,16 +12,16 @@ public class Enemy_Manager : MonoBehaviour
 {
     [SerializeField, Min(1)] private int _spawnCount;
     [SerializeField] private int _activeUnit = 0;
-    [Header("Скорость юнитов")]
+    [Header("РЎРєРѕСЂРѕСЃС‚СЊ СЋРЅРёС‚РѕРІ")]
     [SerializeField] private float _velocity;
-    [SerializeField, Tooltip("Множитель скорости для усиления отталкивания")] private float _velocityMultiplier;
+    [SerializeField, Tooltip("РњРЅРѕР¶РёС‚РµР»СЊ СЃРєРѕСЂРѕСЃС‚Рё РґР»СЏ СѓСЃРёР»РµРЅРёСЏ РѕС‚С‚Р°Р»РєРёРІР°РЅРёСЏ")] private float _velocityMultiplier;
     [SerializeField] private List<Transform> _spawnPoint;
     [SerializeField] private GameObject _prefab;
     [SerializeField] private string _name; //for prot
     [SerializeField] private Transform _targetPoint;
-    [SerializeField, Header("Радиус, внутри которого юниты отталкиваются")] private float _separationRadius = 1.5f;
-    [SerializeField, Header("Размер ячейки сетки (Должен быть >= Separation Radius * 2)")] private float _cellSize = 3f;
-    [SerializeField, Header("FOR DEBBUGING выбор активировать юнитов по времени по одному или циклом всех")] private bool _spawnInCycle = false;
+    [SerializeField, Header("Р Р°РґРёСѓСЃ, РІРЅСѓС‚СЂРё РєРѕС‚РѕСЂРѕРіРѕ СЋРЅРёС‚С‹ РѕС‚С‚Р°Р»РєРёРІР°СЋС‚СЃСЏ")] private float _separationRadius = 1.5f;
+    [SerializeField, Header("Р Р°Р·РјРµСЂ СЏС‡РµР№РєРё СЃРµС‚РєРё (Р”РѕР»Р¶РµРЅ Р±С‹С‚СЊ >= Separation Radius * 2)")] private float _cellSize = 3f;
+    [SerializeField, Header("FOR DEBBUGING РІС‹Р±РѕСЂ Р°РєС‚РёРІРёСЂРѕРІР°С‚СЊ СЋРЅРёС‚РѕРІ РїРѕ РІСЂРµРјРµРЅРё РїРѕ РѕРґРЅРѕРјСѓ РёР»Рё С†РёРєР»РѕРј РІСЃРµС…")] private bool _spawnInCycle = false;
 
     private Enemy_Base _enemy;
     private ObjectPool<Enemy_Base> _pool;
@@ -29,7 +29,7 @@ public class Enemy_Manager : MonoBehaviour
     [SerializeField] private float _tickInterval = 1f;
     private float _tickTimer;
 
-    //после этой строчки для меня бога нет
+    //РїРѕСЃР»Рµ СЌС‚РѕР№ СЃС‚СЂРѕС‡РєРё РґР»СЏ РјРµРЅСЏ Р±РѕРіР° РЅРµС‚
     private NativeParallelMultiHashMap<int, int> _spatialGrid;
 
     private NativeArray<float3> _posBufferA;
@@ -94,9 +94,9 @@ public class Enemy_Manager : MonoBehaviour
     private void InitializeDataThreads()
     {
         if (_cellSize < _separationRadius * 2) _cellSize = _separationRadius * 2;
-        // от _spawnCount зависят все размерности массивов, 
-        // поэтому то мы и перемножаем его на количество точке спавна, 
-        // потому что значение _spawnCount является одинаковым для всех точек спавна в лагере
+        // РѕС‚ _spawnCount Р·Р°РІРёСЃСЏС‚ РІСЃРµ СЂР°Р·РјРµСЂРЅРѕСЃС‚Рё РјР°СЃСЃРёРІРѕРІ, 
+        // РїРѕСЌС‚РѕРјСѓ С‚Рѕ РјС‹ Рё РїРµСЂРµРјРЅРѕР¶Р°РµРј РµРіРѕ РЅР° РєРѕР»РёС‡РµСЃС‚РІРѕ С‚РѕС‡РєРµ СЃРїР°РІРЅР°, 
+        // РїРѕС‚РѕРјСѓ С‡С‚Рѕ Р·РЅР°С‡РµРЅРёРµ _spawnCount СЏРІР»СЏРµС‚СЃСЏ РѕРґРёРЅР°РєРѕРІС‹Рј РґР»СЏ РІСЃРµС… С‚РѕС‡РµРє СЃРїР°РІРЅР° РІ Р»Р°РіРµСЂРµ
         _spawnCount *= _spawnPoint.Count;
 
         _spatialGrid = new NativeParallelMultiHashMap<int, int>(_spawnCount * 12, Allocator.Domain);
@@ -116,23 +116,23 @@ public class Enemy_Manager : MonoBehaviour
         if (_transformAccessArray.isCreated != true) return;
 
         _spatialGrid.Clear();
-        // переключаем буферы, чтобы можно было в потоках сразу и писать, и читать
+        // РїРµСЂРµРєР»СЋС‡Р°РµРј Р±СѓС„РµСЂС‹, С‡С‚РѕР±С‹ РјРѕР¶РЅРѕ Р±С‹Р»Рѕ РІ РїРѕС‚РѕРєР°С… СЃСЂР°Р·Сѓ Рё РїРёСЃР°С‚СЊ, Рё С‡РёС‚Р°С‚СЊ
         NativeArray<float3> inputPos = _useAAsInput ? _posBufferA : _posBufferB;
         NativeArray<float3> outputPos = _useAAsInput ? _posBufferB : _posBufferA;
-        // создаём многопоточные структурки и передаём туда данные и так по кругу
-        // создание сетки из юнитов
+        // СЃРѕР·РґР°С‘Рј РјРЅРѕРіРѕРїРѕС‚РѕС‡РЅС‹Рµ СЃС‚СЂСѓРєС‚СѓСЂРєРё Рё РїРµСЂРµРґР°С‘Рј С‚СѓРґР° РґР°РЅРЅС‹Рµ Рё С‚Р°Рє РїРѕ РєСЂСѓРіСѓ
+        // СЃРѕР·РґР°РЅРёРµ СЃРµС‚РєРё РёР· СЋРЅРёС‚РѕРІ
         var buildGrid = new Enemy_BuildGrid() 
         {
             Positions = inputPos,
             GridWriter = _spatialGrid.AsParallelWriter(),
             CellSize = _cellSize
         };
-        // структурка для расчёта позиций по сетке
+        // СЃС‚СЂСѓРєС‚СѓСЂРєР° РґР»СЏ СЂР°СЃС‡С‘С‚Р° РїРѕР·РёС†РёР№ РїРѕ СЃРµС‚РєРµ
         var moveJob = new Enemy_MoveJob() 
         {
             InputPositions = inputPos,
             OutputPositions = outputPos,
-            Grid = _spatialGrid, // Читаем из грида
+            Grid = _spatialGrid, // Р§РёС‚Р°РµРј РёР· РіСЂРёРґР°
             CellSize = _cellSize,
             TargetPoint = new float3(_targetPoint.position),
             Speed = _velocity,
@@ -146,11 +146,11 @@ public class Enemy_Manager : MonoBehaviour
         var moveHandle = moveJob.Schedule(_transformAccessArray, buildHandle);
         moveHandle.Complete();
         
-        _useAAsInput = !_useAAsInput; // завершили расчёты - переключили буфер
+        _useAAsInput = !_useAAsInput; // Р·Р°РІРµСЂС€РёР»Рё СЂР°СЃС‡С‘С‚С‹ - РїРµСЂРµРєР»СЋС‡РёР»Рё Р±СѓС„РµСЂ
     }
     private void OnDestroy()
     {
-        // уничтожаем все многопоточные структуры данных, иначе утечка памяти
+        // СѓРЅРёС‡С‚РѕР¶Р°РµРј РІСЃРµ РјРЅРѕРіРѕРїРѕС‚РѕС‡РЅС‹Рµ СЃС‚СЂСѓРєС‚СѓСЂС‹ РґР°РЅРЅС‹С…, РёРЅР°С‡Рµ СѓС‚РµС‡РєР° РїР°РјСЏС‚Рё
         _spatialGrid.Dispose();
         _posBufferA.Dispose();
         _posBufferB.Dispose();

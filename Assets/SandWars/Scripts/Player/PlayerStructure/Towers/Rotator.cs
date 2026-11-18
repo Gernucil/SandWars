@@ -1,9 +1,9 @@
-using UnityEngine;
+п»їusing UnityEngine;
 
 public static class Rotator 
 {
     /// <summary>
-    /// Плавно поворачиваем что угодно из нашей позиции в позицию Vector3
+    /// РџР»Р°РІРЅРѕ РїРѕРІРѕСЂР°С‡РёРІР°РµРј С‡С‚Рѕ СѓРіРѕРґРЅРѕ РёР· РЅР°С€РµР№ РїРѕР·РёС†РёРё РІ РїРѕР·РёС†РёСЋ Vector3
     /// </summary>
     /// <param name="position"></param>
     /// <param name="transform"></param>

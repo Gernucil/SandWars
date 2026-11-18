@@ -1,4 +1,4 @@
-using System;
+п»їusing System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -42,8 +42,8 @@ public class Player_Interaction : Trigger
 
         Cleaning.CleanupList(_interactiveList);
 
-        if (_interactiveList != null && Input.GetKeyDown(KeyCode.E)) // на данный момент обращение идёт конкретно к первому элементу списка,
-            _interactiveList.FirstOrDefault().Interact();           // позже надо подкрутить к этому переключение между элементами с помощью вращения колёсика мышки
+        if (_interactiveList != null && Input.GetKeyDown(KeyCode.E)) // РЅР° РґР°РЅРЅС‹Р№ РјРѕРјРµРЅС‚ РѕР±СЂР°С‰РµРЅРёРµ РёРґС‘С‚ РєРѕРЅРєСЂРµС‚РЅРѕ Рє РїРµСЂРІРѕРјСѓ СЌР»РµРјРµРЅС‚Сѓ СЃРїРёСЃРєР°,
+            _interactiveList.FirstOrDefault().Interact();           // РїРѕР·Р¶Рµ РЅР°РґРѕ РїРѕРґРєСЂСѓС‚РёС‚СЊ Рє СЌС‚РѕРјСѓ РїРµСЂРµРєР»СЋС‡РµРЅРёРµ РјРµР¶РґСѓ СЌР»РµРјРµРЅС‚Р°РјРё СЃ РїРѕРјРѕС‰СЊСЋ РІСЂР°С‰РµРЅРёСЏ РєРѕР»С‘СЃРёРєР° РјС‹С€РєРё
     }
 
     private void DisableMovement()

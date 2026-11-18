@@ -1,4 +1,4 @@
-using NUnit;
+п»їusing NUnit;
 using System;
 using TMPro;
 using UnityEngine;
@@ -18,13 +18,13 @@ public class TextTriggerTable : Trigger
         _textMeshPro.enabled = true;
         PlayerCameraPosition?.Invoke(anyObject.GetComponentInChildren<Camera>());
         Env_AnimatorComponent.SetBoolAnimation("IsOpen", true);
-        UI_Array.instance.OnOffAllUIElement(); // надо будет переделать обращения к базе данных UI
+        UI_Array.instance.OnOffAllUIElement(); // РЅР°РґРѕ Р±СѓРґРµС‚ РїРµСЂРµРґРµР»Р°С‚СЊ РѕР±СЂР°С‰РµРЅРёСЏ Рє Р±Р°Р·Рµ РґР°РЅРЅС‹С… UI
     }
 
     protected override void OnExit(GameObject anyObject)
     {
         _textMeshPro.enabled = false;
         Env_AnimatorComponent.SetBoolAnimation("IsOpen", false);
-        UI_Array.instance.OnOffAllUIElement(); // надо будет переделать обращения к базе данных UI
+        UI_Array.instance.OnOffAllUIElement(); // РЅР°РґРѕ Р±СѓРґРµС‚ РїРµСЂРµРґРµР»Р°С‚СЊ РѕР±СЂР°С‰РµРЅРёСЏ Рє Р±Р°Р·Рµ РґР°РЅРЅС‹С… UI
     }
 }

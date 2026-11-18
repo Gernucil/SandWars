@@ -1,10 +1,10 @@
-using System.Collections.Generic;
+п»їusing System.Collections.Generic;
 using UnityEngine;
 
 public static class Cleaning 
 {
     /// <summary>
-    /// Очищаем список с конца, проверяем на null и MonoBehaviour == null
+    /// РћС‡РёС‰Р°РµРј СЃРїРёСЃРѕРє СЃ РєРѕРЅС†Р°, РїСЂРѕРІРµСЂСЏРµРј РЅР° null Рё MonoBehaviour == null
     /// </summary>
     /// <typeparam name="T"></typeparam>
     /// <param name="list"></param>

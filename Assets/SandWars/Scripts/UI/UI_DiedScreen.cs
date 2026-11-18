@@ -1,4 +1,4 @@
-using UnityEngine;
+ï»¿using UnityEngine;
 using UnityEngine.SceneManagement;
 using TMPro;
 
@@ -17,13 +17,13 @@ public class UI_DiedScreen : MonoBehaviour, IReloadScene
     }
     private void PlayerDied(bool isPlayerDead)
     {
-        _textMeshPro.text = "Ñìåğòü íàñòèãëà òåáÿ";
+        _textMeshPro.text = "Ğ¡Ğ¼ĞµÑ€Ñ‚ÑŒ Ğ½Ğ°ÑÑ‚Ğ¸Ğ³Ğ»Ğ° Ñ‚ĞµĞ±Ñ";
         _diedSound.Play();
         _diedScreen.Play();
     }
     private void CoreDestroyed(bool isCoreDestroyed)
     {
-        _textMeshPro.text = "ÂÀØÅ ßÄĞÎ ÓÍÈ×ÒÎÆÅÍÎ";
+        _textMeshPro.text = "Ğ’ĞĞ¨Ğ• Ğ¯Ğ”Ğ Ğ Ğ£ĞĞ˜Ğ§Ğ¢ĞĞ–Ğ•ĞĞ";
         _diedSound.Play();
         _diedScreen.Play();
     }

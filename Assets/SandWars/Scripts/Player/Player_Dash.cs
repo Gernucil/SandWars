@@ -1,14 +1,14 @@
-using UnityEngine;
+п»їusing UnityEngine;
 
 public class Dash : MonoBehaviour
 {
-    [Header("Компоненты")]
+    [Header("РљРѕРјРїРѕРЅРµРЅС‚С‹")]
     public CharacterController characterController;
 
-    [Header("Настройки рывка")]
+    [Header("РќР°СЃС‚СЂРѕР№РєРё СЂС‹РІРєР°")]
     [SerializeField] private float dashDistance = 5f;
     [SerializeField] private float dashDuration = 0.2f;
-    [SerializeField] private AnimationCurve dashCurve;     // Кривая регулирует скорость рывка во времени
+    [SerializeField] private AnimationCurve dashCurve;     // РљСЂРёРІР°СЏ СЂРµРіСѓР»РёСЂСѓРµС‚ СЃРєРѕСЂРѕСЃС‚СЊ СЂС‹РІРєР° РІРѕ РІСЂРµРјРµРЅРё
 
     private bool isDashing = false;
     private float dashTimer = 0f;
@@ -26,10 +26,10 @@ public class Dash : MonoBehaviour
         if (characterController == null)
             characterController = GetComponent<CharacterController>();
 
-        // Создаём кривую по умолчанию, если не назначена вручную
+        // РЎРѕР·РґР°С‘Рј РєСЂРёРІСѓСЋ РїРѕ СѓРјРѕР»С‡Р°РЅРёСЋ, РµСЃР»Рё РЅРµ РЅР°Р·РЅР°С‡РµРЅР° РІСЂСѓС‡РЅСѓСЋ
         if (dashCurve == null || dashCurve.keys.Length == 0)
         {
-            // Плавный разгон и торможение
+            // РџР»Р°РІРЅС‹Р№ СЂР°Р·РіРѕРЅ Рё С‚РѕСЂРјРѕР¶РµРЅРёРµ
             dashCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
         }
     }
@@ -69,7 +69,7 @@ public class Dash : MonoBehaviour
         dashTimer = 0f;
         dashStartPosition = transform.position;
 
-        // Определяем направление, беря его из скрипта игрока
+        // РћРїСЂРµРґРµР»СЏРµРј РЅР°РїСЂР°РІР»РµРЅРёРµ, Р±РµСЂСЏ РµРіРѕ РёР· СЃРєСЂРёРїС‚Р° РёРіСЂРѕРєР°
         Vector3 dashDirection = new Vector3(pl.Velocity.x, 0, pl.Velocity.z);
         dashTargetPosition = dashStartPosition + dashDirection * dashDistance;
     }
@@ -77,23 +77,23 @@ public class Dash : MonoBehaviour
     void PerformDash()
     {
         dashTimer += Time.deltaTime;
-        float t = Mathf.Clamp01(dashTimer / dashDuration); // нормализованное время (0..1)
+        float t = Mathf.Clamp01(dashTimer / dashDuration); // РЅРѕСЂРјР°Р»РёР·РѕРІР°РЅРЅРѕРµ РІСЂРµРјСЏ (0..1)
 
-        // Берем значение кривой для плавного изменения скорости
+        // Р‘РµСЂРµРј Р·РЅР°С‡РµРЅРёРµ РєСЂРёРІРѕР№ РґР»СЏ РїР»Р°РІРЅРѕРіРѕ РёР·РјРµРЅРµРЅРёСЏ СЃРєРѕСЂРѕСЃС‚Рё
         float curveValue = dashCurve.Evaluate(t);
 
-        // Вычисляем позицию через интерполяцию и применяем кривую
+        // Р’С‹С‡РёСЃР»СЏРµРј РїРѕР·РёС†РёСЋ С‡РµСЂРµР· РёРЅС‚РµСЂРїРѕР»СЏС†РёСЋ Рё РїСЂРёРјРµРЅСЏРµРј РєСЂРёРІСѓСЋ
         Vector3 desiredPosition = Vector3.Lerp(dashStartPosition, dashTargetPosition, curveValue);
 
-        // Перемещаем CharacterController
+        // РџРµСЂРµРјРµС‰Р°РµРј CharacterController
         Vector3 moveDelta = desiredPosition - transform.position;
         characterController.Move(moveDelta);
 
-        // Завершаем рывок
+        // Р—Р°РІРµСЂС€Р°РµРј СЂС‹РІРѕРє
         if (t >= 1.0f)
         {
             isDashing = false;
-            // Финальный довод до точки назначения, чтобы избежать микро-погрешностей
+            // Р¤РёРЅР°Р»СЊРЅС‹Р№ РґРѕРІРѕРґ РґРѕ С‚РѕС‡РєРё РЅР°Р·РЅР°С‡РµРЅРёСЏ, С‡С‚РѕР±С‹ РёР·Р±РµР¶Р°С‚СЊ РјРёРєСЂРѕ-РїРѕРіСЂРµС€РЅРѕСЃС‚РµР№
             Vector3 finalDelta = dashTargetPosition - transform.position;
             if (finalDelta.magnitude > 0.01f)
             {

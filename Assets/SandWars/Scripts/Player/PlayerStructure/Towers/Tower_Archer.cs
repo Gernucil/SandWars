@@ -1,10 +1,10 @@
-using System;
+п»їusing System;
 using UnityEngine;
 
 [RequireComponent(typeof(Tower_SearchTarget))]
 public class Tower_Archer : Tower_BaseAttack
 {
-    //поля в базовом классе статов
+    //РїРѕР»СЏ РІ Р±Р°Р·РѕРІРѕРј РєР»Р°СЃСЃРµ СЃС‚Р°С‚РѕРІ
     //_towerDamage
     //_attackRadius
     //_attackSpeed

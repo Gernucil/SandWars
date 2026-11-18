@@ -1,4 +1,4 @@
-using System;
+п»їusing System;
 using UnityEngine;
 
 public class BaseWeapon : MonoBehaviour
@@ -32,7 +32,7 @@ public class BaseWeapon : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.Alpha1))
              GetWeapon();       
     }
-    //здесь мы получаем какое оружие у нас есть в списке и активируем его на сцене
+    //Р·РґРµСЃСЊ РјС‹ РїРѕР»СѓС‡Р°РµРј РєР°РєРѕРµ РѕСЂСѓР¶РёРµ Сѓ РЅР°СЃ РµСЃС‚СЊ РІ СЃРїРёСЃРєРµ Рё Р°РєС‚РёРІРёСЂСѓРµРј РµРіРѕ РЅР° СЃС†РµРЅРµ
     private void GetWeapon()
     {
         if (_index < 2)

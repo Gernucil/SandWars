@@ -1,4 +1,4 @@
-using Mono.Cecil;
+п»їusing Mono.Cecil;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -45,10 +45,10 @@ public class Camp_EnemySpawn : MonoBehaviour
     {
         
         Subscribe();
-        SpawnEnemy(); // юнитов нужно спавнить при появлении лагеря, чтобы дальше их обрабатывать
+        SpawnEnemy(); // СЋРЅРёС‚РѕРІ РЅСѓР¶РЅРѕ СЃРїР°РІРЅРёС‚СЊ РїСЂРё РїРѕСЏРІР»РµРЅРёРё Р»Р°РіРµСЂСЏ, С‡С‚РѕР±С‹ РґР°Р»СЊС€Рµ РёС… РѕР±СЂР°Р±Р°С‚С‹РІР°С‚СЊ
         StartCoroutine(GetEnemyActive());
     }
-    private void SpawnEnemy() // в список засовываем врагов, которых будем обрабатывать
+    private void SpawnEnemy() // РІ СЃРїРёСЃРѕРє Р·Р°СЃРѕРІС‹РІР°РµРј РІСЂР°РіРѕРІ, РєРѕС‚РѕСЂС‹С… Р±СѓРґРµРј РѕР±СЂР°Р±Р°С‚С‹РІР°С‚СЊ
     {
         GetEnemyCount();
         UnitsCount?.Invoke(_enemySpawnCount);
@@ -58,7 +58,7 @@ public class Camp_EnemySpawn : MonoBehaviour
             EnemyObject?.Invoke(_enemy[i]);
         }
     }
-    private void GetEnemyCount() //считаем количество врагов в зависимости от зданий в лагере
+    private void GetEnemyCount() //СЃС‡РёС‚Р°РµРј РєРѕР»РёС‡РµСЃС‚РІРѕ РІСЂР°РіРѕРІ РІ Р·Р°РІРёСЃРёРјРѕСЃС‚Рё РѕС‚ Р·РґР°РЅРёР№ РІ Р»Р°РіРµСЂРµ
     {
         for (int i = 0; i < _buildCount.Count; i++)
         {
@@ -66,7 +66,7 @@ public class Camp_EnemySpawn : MonoBehaviour
         }
         
     }
-    private GameObject CreateEnemy() //создаёт врага на одной из _spawnPoint и возвращает его в список со всеми позициями
+    private GameObject CreateEnemy() //СЃРѕР·РґР°С‘С‚ РІСЂР°РіР° РЅР° РѕРґРЅРѕР№ РёР· _spawnPoint Рё РІРѕР·РІСЂР°С‰Р°РµС‚ РµРіРѕ РІ СЃРїРёСЃРѕРє СЃРѕ РІСЃРµРјРё РїРѕР·РёС†РёСЏРјРё
     {
         var point = _spawnPoint[Random.Range(0, _spawnPoint.Length)];
         var enemy = Instantiate(_prefab, point);
@@ -76,7 +76,7 @@ public class Camp_EnemySpawn : MonoBehaviour
         enemy.transform.position = point.transform.position;
         return enemy;
     }
-    private IEnumerator GetEnemyActive() //активируем юнитов на сцене if (_isAttackTime == false)
+    private IEnumerator GetEnemyActive() //Р°РєС‚РёРІРёСЂСѓРµРј СЋРЅРёС‚РѕРІ РЅР° СЃС†РµРЅРµ if (_isAttackTime == false)
     {
         if (_isAttackTime == false)
         {

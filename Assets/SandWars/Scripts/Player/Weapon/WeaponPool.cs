@@ -1,19 +1,19 @@
-using System.Collections.Generic;
+п»їusing System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
 public class WeaponPool : MonoBehaviour
 {
-    //вот так делается ссылка на класс
+    //РІРѕС‚ С‚Р°Рє РґРµР»Р°РµС‚СЃСЏ СЃСЃС‹Р»РєР° РЅР° РєР»Р°СЃСЃ
     public static WeaponPool instance;
     [SerializeField] private GameObject[] _prefabWeapon;
     private List<GameObject> _pool = new();
-    //инкапсулированное поле, get на чтение, set на установление значений
+    //РёРЅРєР°РїСЃСѓР»РёСЂРѕРІР°РЅРЅРѕРµ РїРѕР»Рµ, get РЅР° С‡С‚РµРЅРёРµ, set РЅР° СѓСЃС‚Р°РЅРѕРІР»РµРЅРёРµ Р·РЅР°С‡РµРЅРёР№
     public Transform Socket { get; set; }
 
     private void Awake()
     {
-        //я хуй знает зачем это, но похоже на создание ссылки на этот класс
+        //СЏ С…СѓР№ Р·РЅР°РµС‚ Р·Р°С‡РµРј СЌС‚Рѕ, РЅРѕ РїРѕС…РѕР¶Рµ РЅР° СЃРѕР·РґР°РЅРёРµ СЃСЃС‹Р»РєРё РЅР° СЌС‚РѕС‚ РєР»Р°СЃСЃ
         if (instance == null)
         {
             instance = this;
@@ -23,7 +23,7 @@ public class WeaponPool : MonoBehaviour
 
     private void Start()
     {
-        //эта залупа создаёт объекты на сцене из массива и делает их инактивными, чтобы не создавать кучу объектов по десять тысяч раз
+        //СЌС‚Р° Р·Р°Р»СѓРїР° СЃРѕР·РґР°С‘С‚ РѕР±СЉРµРєС‚С‹ РЅР° СЃС†РµРЅРµ РёР· РјР°СЃСЃРёРІР° Рё РґРµР»Р°РµС‚ РёС… РёРЅР°РєС‚РёРІРЅС‹РјРё, С‡С‚РѕР±С‹ РЅРµ СЃРѕР·РґР°РІР°С‚СЊ РєСѓС‡Сѓ РѕР±СЉРµРєС‚РѕРІ РїРѕ РґРµСЃСЏС‚СЊ С‚С‹СЃСЏС‡ СЂР°Р·
         for (int i = 0; i < _prefabWeapon.Count(); i++)
         {
             GameObject obj = Instantiate(_prefabWeapon[i], Socket);
@@ -31,7 +31,7 @@ public class WeaponPool : MonoBehaviour
             _pool.Add(obj);
         }
     }
-    //эта херня по запросу выдаёт инактивные объекты из списка для работы в других классах
+    //СЌС‚Р° С…РµСЂРЅСЏ РїРѕ Р·Р°РїСЂРѕСЃСѓ РІС‹РґР°С‘С‚ РёРЅР°РєС‚РёРІРЅС‹Рµ РѕР±СЉРµРєС‚С‹ РёР· СЃРїРёСЃРєР° РґР»СЏ СЂР°Р±РѕС‚С‹ РІ РґСЂСѓРіРёС… РєР»Р°СЃСЃР°С…
     public GameObject GetPooledObject(int _indexWeap)
     {
         for (int i = 0; i < _pool.Count; i++)

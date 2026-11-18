@@ -1,4 +1,4 @@
-using UnityEngine;
+п»їusing UnityEngine;
 
 public class Shotgun : BaseWeapon
 {
@@ -23,7 +23,7 @@ public class Shotgun : BaseWeapon
     
     //////////////////////////////////////////////////
     [Header("Time between shot")]
-    [SerializeField] private float _TimeBetweenShot = 10f; //time between shot - время между выстрелами
+    [SerializeField] private float _TimeBetweenShot = 10f; //time between shot - РІСЂРµРјСЏ РјРµР¶РґСѓ РІС‹СЃС‚СЂРµР»Р°РјРё
     [SerializeField] private float _tick = 0;
     private bool _isShooting = false;
     //////////////////////////////////////////////////
