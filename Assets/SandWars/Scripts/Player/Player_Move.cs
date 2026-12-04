@@ -77,7 +77,7 @@ public class PlayerMovement : MonoBehaviour
         _ctrl.transform.rotation = Quaternion.Euler(_mainCamera.transform.eulerAngles.x, _mainCamera.transform.eulerAngles.y, _mainCamera.transform.eulerAngles.z);
         Vector2 mouseDelta = new(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y"));
         mouseDelta *= _rotateSpeed;
-        _rotation.y += mouseDelta.x;
+        _rotation.y += mouseDelta.x;    
         _rotation.x = Mathf.Clamp(_rotation.x - mouseDelta.y, -90, 90);
         _mainCamera.transform.eulerAngles = _rotation;
     }
