@@ -7,10 +7,10 @@ public class ComponentManagmentEnemySpawn : MonoBehaviour
     public static ComponentManagmentEnemySpawn instance;
     [SerializeField] private  List<GameObject> _globalActiveEnemyList;
     [SerializeField] private int UnitsSpawnCount;
-    [SerializeField] private int SpawnDelay;
+    [SerializeField] private float SpawnDelay;
     [SerializeField] private int _baseTime = 60;
     public static int GlobalUnitsSpawnCount { get; private set; }
-    public static int GlobalSpawnDelay { get; private set; }
+    public static float GlobalSpawnDelay { get; private set; }
     public Transform _targetPoint;
     
     private void Awake()
@@ -27,9 +27,13 @@ public class ComponentManagmentEnemySpawn : MonoBehaviour
     {
         _globalActiveEnemyList.Add(Enemy);
     }
-    public int SetTime()
+    public float SetTime()
     {
-        int time = (_globalActiveEnemyList.Count / SpawnDelay) + _baseTime;
+        if (SpawnDelay <= 0)
+        {
+            SpawnDelay = 0.1f;
+        }
+        float time = (_globalActiveEnemyList.Count * SpawnDelay) + _baseTime;
         return time;
     }
 }

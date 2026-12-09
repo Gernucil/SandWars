@@ -15,17 +15,18 @@ public class Enemy_Stats : Enemy, IDamagable
     [SerializeField] private float _unitAcceleration = 15f;
     [Header("Needed components")]
     [SerializeField] private SkinnedMeshRenderer _aliveSkeletonMeshRenderer;
-    [SerializeField] private List<ParticleSystem> _particle;
+    
     [SerializeField] private BoxCollider _boxCollider;
     [Header("Unit Cost")]
     [SerializeField] private float _unitCost;
     /////////////////////////////////////////
-    public static event Action<GameObject> ObjectDisabled;
-    public static event Action<int> GetDamage;
-    public static event Action<bool> IsDead;
+    public event Action<GameObject> ObjectDisabled;
+    public event Action<int> GetDamage;
+    public event Action<bool> IsDead;
 
     private CalculateUnitCost _unitCalculates;
     private bool IsAttackTime;
+    private WaitForSeconds wait = new(5f);
 
     public void Links(CalculateUnitCost _unitCalculate)
     {
@@ -48,16 +49,20 @@ public class Enemy_Stats : Enemy, IDamagable
         if (_unitCurrentHP <= 0)
         {
             ObjectDisabled?.Invoke(gameObject);
-            for (int i = 0; i < _particle.Count; i++)
-            {
-                _particle[i].Play();
-            }
-            Death();                        
+            StartCoroutine(DeathTimer());
         }            
     }
+    private IEnumerator DeathTimer()
+    {
 
+
+        yield return wait;
+        Death();
+    }
+    
     private void Death()
     {
+        
         transform.position = transform.parent.position;
         _agent.isStopped = true;
         _boxCollider.enabled = false;

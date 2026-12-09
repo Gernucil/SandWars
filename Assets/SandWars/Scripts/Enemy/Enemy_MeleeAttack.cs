@@ -19,6 +19,7 @@ public class Enemy_MeleeAttack : MonoBehaviour
     private void Start()
     {
         TimeTickSystem.OnTick += AttackUpdate;
+        _listCollider ??= new();
     }
 
     private void AttackUpdate(TimeTickSystem.OnTickEventArgs args)

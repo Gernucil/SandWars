@@ -7,13 +7,13 @@ public class UI_SkeletonTimer : MonoBehaviour
 {
     private Slider _skeletonTimer;
     private Timer _timer;
-    [SerializeField] private int _maxValue = 300;
+    [SerializeField] private float _maxValue;
     [SerializeField] private float _timerSeconds;
     [SerializeField] private TimerType _type;
     
     public static event Action<bool> IsAttackTime;
     public static event Action UpdateWavesCount;
-    public static event Action<int> MaxTimerValue;
+    public static event Action<float> MaxTimerValue;
 
     [SerializeField] private int _wavesCount;
 

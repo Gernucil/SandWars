@@ -30,7 +30,7 @@ public class Tower_SearchTarget : Trigger
 
     private void Update()
     {
-        Cleaning.CleanupList(_enemyList);
+        //Cleaning.CleanupList(_enemyList);
 
         if (_enemyList.Count == 0)
             return;

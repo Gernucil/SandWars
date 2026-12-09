@@ -30,7 +30,7 @@ public class CalculateUnitCost: MonoBehaviour
     {
         _unitsCount += unitCount;
     }
-    private void GetMaxTimerValue(int maxTimerValue) 
+    private void GetMaxTimerValue(float maxTimerValue) 
     {
         _maxTimerValue = maxTimerValue;
     }
