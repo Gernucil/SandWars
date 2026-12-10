@@ -24,7 +24,10 @@ public class UI_SkeletonTimer : MonoBehaviour
     }
     private void Start()
     {
-        _maxValue = ComponentManagmentEnemySpawn.instance.SetTime();
+        // instance может быть ещё не создан, если System.prefab появится позже.
+        _maxValue = ComponentManagmentEnemySpawn.instance != null
+            ? ComponentManagmentEnemySpawn.instance.SetTime()
+            : 1f;
         _skeletonTimer.maxValue = _maxValue;
         _timerSeconds = _maxValue;
         EventBus.OnEnemyDied += OnEnemyKilled;
@@ -67,6 +70,7 @@ public class UI_SkeletonTimer : MonoBehaviour
     }
     private void OnDestroy()
     {
+        EventBus.OnEnemyDied -= OnEnemyKilled;
         _timer.OnTimerValueChangedEvent -= OnTimerValueChanged;
         _timer.OnTimerFinishedEvent -= OnTimerFinished;
     }

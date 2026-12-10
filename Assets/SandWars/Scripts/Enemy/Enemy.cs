@@ -1,107 +1,73 @@
-﻿using System;
-using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
-using UnityEngine.AI;
+﻿using UnityEngine;
 
+/// <summary>
+/// «Паспорт» юнита. Сам по себе он ничего не делает: только держит ссылки
+/// на свои части и позволяет им находить друг друга.
+/// <para>
+/// Части живут отдельными компонентами на этом же GameObject:
+/// <see cref="Enemy_Health"/> — здоровье, <see cref="Enemy_Attack"/> — урон,
+/// <see cref="Enemy_Navigation"/> — движение, <see cref="Enemy_View"/> — анимация и партиклы.
+/// </para>
+/// </summary>
+/// <remarks>
+/// Раньше здесь было наследование <c>Enemy_Stats : Enemy</c>, из-за которого
+/// Unity вызывал только <c>Awake</c> производного класса и ломал базовый.
+/// Теперь композиция: никакой скрытой иерархии и никаких перекрытых Awake.
+/// </remarks>
+[RequireComponent(typeof(Enemy_Health))]
+[RequireComponent(typeof(Enemy_Attack))]
+[RequireComponent(typeof(Enemy_Navigation))]
 public class Enemy : MonoBehaviour
 {
-    public static Enemy Instance;
-    [SerializeField] protected NavMeshAgent _agent;
-    [SerializeField] protected Rigidbody _rb;
+    /// <summary>Здоровье и смерть юнита.</summary>
+    public Enemy_Health Health { get; private set; }
 
-    [SerializeField] private List<Vector3> _pathCorners = new();
+    /// <summary>Поиск целей в триггере и нанесение урона.</summary>
+    public Enemy_Attack Attack { get; private set; }
 
-    private NavMeshPath _path;
-    [SerializeField] private int _currentCornerIndex;
+    /// <summary>Движение по NavMesh.</summary>
+    public Enemy_Navigation Navigation { get; private set; }
 
-    [SerializeField, Tooltip("Радиус поиска ближашей валидной точки вокруг точки назначения")] private float _maxDistance;
-    [SerializeField] private float _cornerReachDistance;
+    /// <summary>Анимация и партиклы. Может отсутствовать, тогда юнит просто без визуала.</summary>
+    public Enemy_View View { get; private set; }
 
-    [SerializeField] private Transform grandParent;
-
-    public event Action<float> AgentVelocity;
+    /// <summary>Жив ли юнит прямо сейчас (не «умирает», а именно жив).</summary>
+    public bool IsAlive => Health != null && Health.IsAlive;
 
     private void Awake()
     {
-        _path = new NavMeshPath();
-        _agent = GetComponent<NavMeshAgent>();
-        _rb = GetComponent<Rigidbody>();
-        grandParent = transform.root;
+        // Все части лежат на этом же объекте — ищем один раз.
+        Health = GetComponent<Enemy_Health>();
+        Attack = GetComponent<Enemy_Attack>();
+        Navigation = GetComponent<Enemy_Navigation>();
+        View = GetComponent<Enemy_View>();
     }
-    private void TimeUpdate(TimeTickSystem.OnTickEventArgs e)
-    {
-        if (_agent.enabled)
-        {
-            AgentVelocity?.Invoke(_agent.velocity.magnitude);
-            if (_pathCorners.Count > 0)
-                if (_agent.remainingDistance < _cornerReachDistance)
-                {
-                    if (_currentCornerIndex < _pathCorners.Count - 1)
-                        _currentCornerIndex++;
 
-                    _agent.SetDestination(_pathCorners[_currentCornerIndex]);
-                }
-        }
-    }
-    private void GetDestination(Camp_AttackManagment camp, Vector3 position)
-    {
-        if (camp.transform == grandParent)
-        {
-            if (_agent.enabled)
-            {
-                CalculatePath(position);
-            }
-            else { return; }
-        }
-    }
-    private void CalculatePath(Vector3 target)
-    {
-        if (NavMesh.SamplePosition(target, out NavMeshHit hit, _maxDistance, NavMesh.AllAreas))
-        {
-            if (_agent.CalculatePath(hit.position, _path))
-            {
-                _pathCorners.Clear();
-                _pathCorners.AddRange(_path.corners);
-                _currentCornerIndex = 0;
-            }
-        }
-        else
-        {
-            Debug.LogError("Path have not been calculate");
-        }
-    }
-    private IEnumerator Enable()
-    {
-        yield return null;
-        _agent.enabled = true;
-        _rb.useGravity = true;
-    }       
-        
     private void OnEnable()
     {
-        StartCoroutine(Enable());
-        Subscribe();        
+        if (Health != null)
+            Health.Died += HandleDied;
     }
 
     private void OnDisable()
     {
-        _agent.enabled = false;
-        _rb.useGravity = false;
-        Unsubscribe();
+        if (Health != null)
+            Health.Died -= HandleDied;
     }
-    private void OnDestroy()
+
+    /// <summary>
+    /// Передаёт юниту общий маршрут лагеря. Вызывается спавнером при выдаче из пула.
+    /// </summary>
+    /// <param name="pathProvider">Провайдер пути лагеря, к которому принадлежит юнит.</param>
+    public void Initialize(Camp_PathProvider pathProvider)
     {
-        Unsubscribe();
+        if (Navigation != null)
+            Navigation.Initialize(pathProvider);
     }
-    private void Subscribe()
+
+    /// <summary>Сообщает внешним системам (башням), что юнит окончательно исчез.</summary>
+    private void HandleDied(Enemy_Health health)
     {
-        EventBus.GoToPoint += GetDestination;
-        TimeTickSystem.OnTick += TimeUpdate;
-    }
-    private void Unsubscribe()
-    {
-        EventBus.GoToPoint -= GetDestination;
-        TimeTickSystem.OnTick -= TimeUpdate;
+        EventBus.SendEnemyDead(transform);
     }
 }

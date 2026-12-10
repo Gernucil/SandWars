@@ -1,38 +1,37 @@
 using System;
 using UnityEngine;
 
+/// <summary>
+/// Глобальные события, которые реально нужны разным системам.
+/// <para>
+/// Раньше здесь лежали ещё <c>GoToPoint</c> и <c>AttackTime</c>, но после
+/// перевода врагов на локальные события и <see cref="Camp_PathProvider"/>
+/// они стали не нужны и удалены.
+/// </para>
+/// </summary>
 public static class EventBus
 {
+    /// <summary>Башня нашла цель: передаёт себя и позицию ближайшего врага.</summary>
     public static event Action<Tower_SearchTarget, Vector3> OnEnemyDetected;
 
-    public static event Action<Camp_AttackManagment, Vector3> GoToPoint;
+    /// <summary>Юнит окончательно исчез. Башни убирают его из своих списков.</summary>
+    public static event Action<Transform> EnemyDied;
 
-    public static event Action<Enemy_Stats> IsEnemyDead;
+    /// <summary>Юнит убит во время штурма; передаётся его вклад в таймер волны.</summary>
     public static event Action<float> OnEnemyDied;
-    public static event Action<bool> AttackTime;
-    
-    public static void InvokeEnemyDetected(Tower_SearchTarget tower, Vector3 pos)
+
+    public static void InvokeEnemyDetected(Tower_SearchTarget tower, Vector3 position)
     {
-        OnEnemyDetected?.Invoke(tower, pos);
-    }
-    
-    public static void SetPointToGo(Camp_AttackManagment camp, Vector3 point)
-    {
-        GoToPoint?.Invoke(camp, point);
+        OnEnemyDetected?.Invoke(tower, position);
     }
 
-    public static void SendEnemyKill( float costUnit)
+    public static void SendEnemyKill(float costUnit)
     {
         OnEnemyDied?.Invoke(costUnit);
     }
 
-    public static void SendBehavior(bool IsAttackTime)
+    public static void SendEnemyDead(Transform enemy)
     {
-        AttackTime?.Invoke(IsAttackTime);
-    }
-
-    public static void SendDeadGameObject(Enemy_Stats enemy_Stats)
-    {
-        IsEnemyDead?.Invoke(enemy_Stats);
+        EnemyDied?.Invoke(enemy);
     }
 }

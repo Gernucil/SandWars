@@ -19,7 +19,8 @@
 
 Память выделяется один раз (`Allocator.Domain`) и освобождается в `OnDestroy`:
 `NativeParallelMultiHashMap`, два `NativeArray<float3>`, `TransformAccessArray`.
-Спавн идёт из `ObjectPool<Enemy_Base>`, чтобы не дёргать `Instantiate` на каждом юните.
+Спавн идёт из `UnityEngine.Pool.ObjectPool<Enemy>` (раньше был самописный `ObjectPool<T>`),
+чтобы не дёргать `Instantiate` на каждом юните.
 
 ## Зависимости
 
@@ -41,8 +42,11 @@
   не учитывается.
 - `transform.rotation.SetLookRotation(...)` — no-op: `rotation` возвращает копию кватерниона.
   Поворот нужно писать через `transform.rotation = quaternion.LookRotationSafe(...)`.
-- `Enemy_ApplyMove` дублирует запись `transform.position` из `Enemy_MoveJob` — не используется.
-- `Enemy_Manager` грузит префаб через `Resources.Load`, а `Enemy_Base` — пустая заглушка.
+- `Enemy_Manager` грузит префаб через `Resources.Load` — это демонстрационный вход, не продакшн.
+
+В самой игре этот прототип не используется: юниты ходят через `NavMeshAgent`
+(`Enemy_Navigation`), а путь считается один раз на лагерь (`Camp_PathProvider`).
+Прототип оставлен как пример работы с Burst и `TransformAccessArray`.
 
 Пункты выше — сознательно оставленный «как было» срез: прототип писался, чтобы разобраться
 в Burst, `NativeArray` и `TransformAccessArray` на живом примере.

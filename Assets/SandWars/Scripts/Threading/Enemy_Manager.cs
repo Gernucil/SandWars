@@ -4,10 +4,17 @@ using Unity.Collections;
 using Unity.Jobs;
 using Unity.Mathematics;
 using UnityEngine;
+using UnityEngine.Pool;
 using UnityEngine.Jobs;
 
-
-
+/// <summary>
+/// Экспериментальный прототип толпы на Burst/Jobs.
+/// <para>
+/// В самой игре НЕ используется: боевые юниты ходят через <see cref="Enemy_Navigation"/>
+/// и общий путь лагеря. Файл оставлен как демонстрация работы с
+/// <see cref="TransformAccessArray"/> и spatial hash.
+/// </para>
+/// </summary>
 public class Enemy_Manager : MonoBehaviour
 {
     [SerializeField, Min(1)] private int _spawnCount;
@@ -23,8 +30,8 @@ public class Enemy_Manager : MonoBehaviour
     [SerializeField, Header("Размер ячейки сетки (Должен быть >= Separation Radius * 2)")] private float _cellSize = 3f;
     [SerializeField, Header("FOR DEBBUGING выбор активировать юнитов по времени по одному или циклом всех")] private bool _spawnInCycle = false;
 
-    private Enemy_Base _enemy;
-    private ObjectPool<Enemy_Base> _pool;
+    private Enemy _enemy;
+    private ObjectPool<Enemy> _pool;
 
     [SerializeField] private float _tickInterval = 1f;
     private float _tickTimer;
@@ -39,7 +46,7 @@ public class Enemy_Manager : MonoBehaviour
     private Transform[] _unitTransforms;
 
     private bool _useAAsInput = true;
-    
+
     private void Awake()
     {
         InitializeDataThreads();
@@ -49,7 +56,7 @@ public class Enemy_Manager : MonoBehaviour
         if (_velocity <= 0) throw new ArgumentOutOfRangeException(nameof(_velocity));
 
         if (_spawnInCycle) SpawnUnitsCycle();
-    }   
+    }
 
     void Update()
     {
@@ -58,7 +65,7 @@ public class Enemy_Manager : MonoBehaviour
 
         ThreadsMath();
     }
-    
+
     /// <summary>
     /// Spawn in cycle, for tests
     /// </summary>
@@ -81,9 +88,9 @@ public class Enemy_Manager : MonoBehaviour
         _activeUnit++;
     }
 
-    private void FillArray(int index, Enemy_Base unit)
+    private void FillArray(int index, Enemy unit)
     {
-        // 
+        //
         var point = _spawnPoint[UnityEngine.Random.Range(0, _spawnPoint.Count)].position;
         unit.transform.position = point;
         _unitTransforms[index] = unit.transform;
@@ -94,8 +101,8 @@ public class Enemy_Manager : MonoBehaviour
     private void InitializeDataThreads()
     {
         if (_cellSize < _separationRadius * 2) _cellSize = _separationRadius * 2;
-        // от _spawnCount зависят все размерности массивов, 
-        // поэтому то мы и перемножаем его на количество точке спавна, 
+        // от _spawnCount зависят все размерности массивов,
+        // поэтому то мы и перемножаем его на количество точке спавна,
         // потому что значение _spawnCount является одинаковым для всех точек спавна в лагере
         _spawnCount *= _spawnPoint.Count;
 
@@ -105,9 +112,16 @@ public class Enemy_Manager : MonoBehaviour
         _posBufferB = new NativeArray<float3>(_spawnCount, Allocator.Domain);
 
         _prefab = Resources.Load<GameObject>($"{_name}");
-        _enemy = _prefab.GetComponent<Enemy_Base>();
+        _enemy = _prefab.GetComponent<Enemy>();
 
-        _pool = new(_enemy, transform, _spawnCount);
+        // UnityEngine.Pool вместо самописного ObjectPool
+        _pool = new ObjectPool<Enemy>(
+            createFunc: () => Instantiate(_enemy, transform),
+            actionOnRelease: unit => unit.gameObject.SetActive(false),
+            actionOnDestroy: unit => Destroy(unit.gameObject),
+            collectionCheck: false,
+            defaultCapacity: _spawnCount,
+            maxSize: _spawnCount);
 
         _transformAccessArray = new TransformAccessArray(_spawnCount);
     }
@@ -121,14 +135,14 @@ public class Enemy_Manager : MonoBehaviour
         NativeArray<float3> outputPos = _useAAsInput ? _posBufferB : _posBufferA;
         // создаём многопоточные структурки и передаём туда данные и так по кругу
         // создание сетки из юнитов
-        var buildGrid = new Enemy_BuildGrid() 
+        var buildGrid = new Enemy_BuildGrid()
         {
             Positions = inputPos,
             GridWriter = _spatialGrid.AsParallelWriter(),
             CellSize = _cellSize
         };
         // структурка для расчёта позиций по сетке
-        var moveJob = new Enemy_MoveJob() 
+        var moveJob = new Enemy_MoveJob()
         {
             InputPositions = inputPos,
             OutputPositions = outputPos,
@@ -141,16 +155,17 @@ public class Enemy_Manager : MonoBehaviour
             DeltaTime = Time.deltaTime,
             RandomSeed = (uint)Time.frameCount
         };
-        
+
         var buildHandle = buildGrid.Schedule(inputPos.Length, 64);
         var moveHandle = moveJob.Schedule(_transformAccessArray, buildHandle);
         moveHandle.Complete();
-        
+
         _useAAsInput = !_useAAsInput; // завершили расчёты - переключили буфер
     }
     private void OnDestroy()
     {
         // уничтожаем все многопоточные структуры данных, иначе утечка памяти
+        _pool?.Clear();
         _spatialGrid.Dispose();
         _posBufferA.Dispose();
         _posBufferB.Dispose();

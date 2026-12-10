@@ -1,37 +1,32 @@
 using UnityEngine;
 
+/// <summary>
+/// Состояние анимации <c>Hit</c>.
+/// <para>
+/// Наносит урон один раз за вход в состояние, в момент 0.9 нормализованного времени.
+/// Это заменяет AnimationEvent: клипы лежат внутри FBX и кодом не редактируются,
+/// а состояние уже привязано в контроллере аниматора.
+/// </para>
+/// </summary>
 public class Attack : StateMachineBehaviour
 {
-    // OnStateEnter is called when a transition starts and the state machine starts to evaluate this state
-    /*override public void OnStateEnter(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
-    {
-    
-    }*/
+    private bool _damageApplied;
 
-    // OnStateUpdate is called on each Update frame between OnStateEnter and OnStateExit callbacks
-    override public void OnStateUpdate(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
+    public override void OnStateEnter(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
-        if (stateInfo.normalizedTime >= 0.9f)
-        {
-            animator.GetComponent<Enemy_MeleeAttack>().TryAttackListMember();
-        }
+        _damageApplied = false;
     }
 
-    // OnStateExit is called when a transition ends and the state machine finishes evaluating this state
-    /*override public void OnStateExit(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
+    public override void OnStateUpdate(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
     {
-        
-    }*/
+        // один удар за вход в состояние, а не каждый кадр, как было раньше
+        if (_damageApplied || stateInfo.normalizedTime < 0.9f) return;
 
-    // OnStateMove is called right after Animator.OnAnimatorMove()
-    //override public void OnStateMove(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
-    //{
-    //    // Implement code that processes and affects root motion
-    //}
+        _damageApplied = true;
 
-    // OnStateIK is called right after Animator.OnAnimatorIK()
-    //override public void OnStateIK(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
-    //{
-    //    // Implement code that sets up animation IK (inverse kinematics)
-    //}
+        // Аниматор живёт на модели-ребёнке, а Enemy_Attack — на корне префаба.
+        Enemy_Attack attack = animator.GetComponentInParent<Enemy_Attack>();
+        if (attack != null)
+            attack.AnimationEvent_Attack();
+    }
 }

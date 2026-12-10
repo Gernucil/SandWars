@@ -25,12 +25,23 @@ public class Tower_SearchTarget : Trigger
         _enemyList = new List<Transform>();
         _trigger = GetComponent<SphereCollider>();
         _trigger.radius = _triggerRadius;
-        EventBus.IsEnemyDead += DeleteEnemyFromList;
+        EventBus.EnemyDied += DeleteEnemyFromList;
+    }
+
+    private void OnDestroy()
+    {
+        // Раньше подписка не снималась — статическое событие держало башню после удаления.
+        EventBus.EnemyDied -= DeleteEnemyFromList;
     }
 
     private void Update()
     {
-        //Cleaning.CleanupList(_enemyList);
+        // Чистим только реально уничтоженные трансформы.
+        for (int i = _enemyList.Count - 1; i >= 0; i--)
+        {
+            if (_enemyList[i] == null)
+                _enemyList.RemoveAt(i);
+        }
 
         if (_enemyList.Count == 0)
             return;
@@ -47,12 +58,12 @@ public class Tower_SearchTarget : Trigger
         }
     }
 
-    private void DeleteEnemyFromList(Enemy_Stats enemy_Stats)
+    /// <summary>Враг окончательно исчез — убираем его трансформ из списка цели.</summary>
+    private void DeleteEnemyFromList(Transform enemy)
     {
-        if (_enemyList.Contains(enemy_Stats.transform))
-        {
-            _enemyList.Remove(enemy_Stats.transform);
-        }
+        if (_enemyList == null) return;
+
+        _enemyList.Remove(enemy);
     }
 
     protected override void OnExit(GameObject anyObject)
