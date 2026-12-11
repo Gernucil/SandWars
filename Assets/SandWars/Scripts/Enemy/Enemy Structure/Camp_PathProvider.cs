@@ -14,13 +14,16 @@ using UnityEngine.AI;
 [DisallowMultipleComponent]
 public class Camp_PathProvider : MonoBehaviour
 {
-    [Tooltip("Радиус поиска ближайшей точки NavMesh вокруг цели и лагеря")]
-    [SerializeField] private float _sampleDistance = 5f;
+    [Tooltip("Радиус поиска ближайшей точки NavMesh вокруг цели и старта")]
+    [SerializeField] private float _sampleDistance = 20f;
 
     [Tooltip("Изменение цели меньше этого (в метрах) игнорируется, чтобы не пересчитывать путь каждый тик")]
     [SerializeField] private float _targetTolerance = 0.5f;
 
-    private readonly NavMeshPath _path = new();
+    [Tooltip("Точка старта маршрута. Если пусто — берётся EnemyCollectionPoint лагеря")]
+    [SerializeField] private Transform _startPoint;
+
+    private NavMeshPath _path;
     private readonly List<Vector3> _corners = new();
 
     private Vector3 _target;
@@ -31,6 +34,18 @@ public class Camp_PathProvider : MonoBehaviour
 
     /// <summary>Маршрут пересчитан — юнитам нужно взять новые углы.</summary>
     public event Action PathUpdated;
+
+    private void Awake()
+    {
+        // NavMeshPath нельзя создавать в инициализаторе поля: Unity бросает
+        // UnityException при импорте MonoBehaviour и префаб ломается.
+        _path = new();
+
+        // Корень лагеря висит над землёй и внутри стен, поэтому маршрут
+        // строим от точки сбора — туда же стягивается вся волна.
+        if (_startPoint == null)
+            _startPoint = transform.Find("EnemyCollectionPoint");
+    }
 
     /// <summary>
     /// Задаёт цель для всех юнитов лагеря.
@@ -53,9 +68,10 @@ public class Camp_PathProvider : MonoBehaviour
         if (!NavMesh.SamplePosition(_target, out NavMeshHit targetHit, _sampleDistance, NavMesh.AllAreas))
             return; // цели нет на NavMesh — юниты останутся на месте
 
-        Vector3 start = NavMesh.SamplePosition(transform.position, out NavMeshHit startHit, _sampleDistance, NavMesh.AllAreas)
+        Vector3 startOrigin = _startPoint != null ? _startPoint.position : transform.position;
+        Vector3 start = NavMesh.SamplePosition(startOrigin, out NavMeshHit startHit, _sampleDistance, NavMesh.AllAreas)
             ? startHit.position
-            : transform.position;
+            : startOrigin;
 
         // Считаем путь без агента: одна общая нитка на всех.
         if (NavMesh.CalculatePath(start, targetHit.position, NavMesh.AllAreas, _path)

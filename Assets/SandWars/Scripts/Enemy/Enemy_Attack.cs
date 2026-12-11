@@ -118,4 +118,11 @@ public class Enemy_Attack : MonoBehaviour
             damage.ApplyDamage(_damage);
         }
     }
+
+    /// <summary>
+    /// Совместимость с клипом удара: в FBX лежит AnimationEvent с именем
+    /// <c>TryAttackListMember</c> (так назывался метод до рефакторинга).
+    /// Имена событий внутри FBX кодом не правятся, поэтому метод оставлен как вход.
+    /// </summary>
+    public void TryAttackListMember() => AnimationEvent_Attack();
 }

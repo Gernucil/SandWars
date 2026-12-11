@@ -54,8 +54,13 @@ public class Camp_EnemySpawn : MonoBehaviour
 
     private void Awake()
     {
+        // Если точки не заданы (в части сцен список пуст), берём EnemyCollectionPoint:
+        // корень лагеря висит на 13 м выше NavMesh, а точка сбора прижата к земле.
         if (_spawnPoint == null || _spawnPoint.Length == 0)
-            _spawnPoint = new[] { transform };
+        {
+            Transform collectionPoint = transform.Find("EnemyCollectionPoint");
+            _spawnPoint = new[] { collectionPoint != null ? collectionPoint : transform };
+        }
 
         // Ссылку в лагере не проставляют — оставляем тот же запасной вариант, что был раньше.
         if (_prefab == null)
@@ -71,7 +76,7 @@ public class Camp_EnemySpawn : MonoBehaviour
 
         _pool = new ObjectPool<Enemy>(
             createFunc: CreateUnit,
-            actionOnGet: OnTakeFromPool,
+            actionOnGet: null, // позицию ставим в ActivateWave, после окончательной активации
             actionOnRelease: OnReturnToPool,
             actionOnDestroy: OnDestroyUnit,
             collectionCheck: false, // проверка двойного возврата не нужна, экономим аллокации
@@ -110,8 +115,6 @@ public class Camp_EnemySpawn : MonoBehaviour
         int missing = TargetCount - _units.Count;
         for (int i = 0; i < missing; i++)
         {
-            _nextSpawnPoint = _spawnPoint[Random.Range(0, _spawnPoint.Length)].position;
-
             Enemy unit = _pool.Get();
             if (unit == null) continue;
 
@@ -160,7 +163,21 @@ public class Camp_EnemySpawn : MonoBehaviour
             Enemy unit = _units[i];
             if (unit == null) continue;
 
+            // Включаем до переноса: у юнита есть Rigidbody, и при активации
+            // Unity возвращает его к позе, в которой он был выключен.
             unit.gameObject.SetActive(true);
+
+            _nextSpawnPoint = _spawnPoint[Random.Range(0, _spawnPoint.Length)].position;
+            unit.transform.SetPositionAndRotation(_nextSpawnPoint, Quaternion.identity);
+            unit.transform.localScale = new Vector3(
+                Random.Range(0.3f, 0.6f),
+                Random.Range(0.3f, 0.7f),
+                Random.Range(0.3f, 0.6f));
+
+            // Агент включался в OnEnable ещё в старой точке и мог не создаться.
+            unit.Navigation.RebuildAgent();
+            unit.Initialize(PathProvider);
+
             yield return _spawnWait;
         }
 
@@ -190,21 +207,6 @@ public class Camp_EnemySpawn : MonoBehaviour
         EnemyObject?.Invoke(instance);
         instance.SetActive(false);
         return enemy;
-    }
-
-    private void OnTakeFromPool(Enemy unit)
-    {
-        if (unit == null) return;
-
-        // Агент в этот момент выключен, поэтому позицию можно менять безопасно.
-        unit.transform.SetPositionAndRotation(_nextSpawnPoint, Quaternion.identity);
-        unit.transform.localScale = new Vector3(
-            Random.Range(0.3f, 0.6f),
-            Random.Range(0.3f, 0.7f),
-            Random.Range(0.3f, 0.6f));
-
-        unit.gameObject.SetActive(true);
-        unit.Initialize(PathProvider);
     }
 
     private void OnReturnToPool(Enemy unit)

@@ -22,11 +22,20 @@ public class Enemy_Navigation : MonoBehaviour
     [Tooltip("Запас расстояния, на котором считаем угол достигнутым")]
     [SerializeField] private float _cornerReachDistance = 1f;
 
+    [Tooltip("Радиус поиска NavMesh, если юнит появился выше или ниже сетки")]
+    [SerializeField] private float _navMeshSnapDistance = 20f;
+
     private NavMeshAgent _agent;
     private Rigidbody _rigidbody;
     private Camp_PathProvider _pathProvider;
     private int _cornerIndex;
     private bool _hasDestination;
+
+    /// <summary>
+    /// Стоп-дистанция из префаба. Применяется только на последнем угле:
+    /// иначе агент встаёт в 10 м от промежуточной точки и не доходит до неё.
+    /// </summary>
+    private float _finalStoppingDistance;
 
     /// <summary>Текущая скорость агента — для анимации ходьбы.</summary>
     public float Velocity => _agent != null && _agent.enabled ? _agent.velocity.magnitude : 0f;
@@ -38,6 +47,11 @@ public class Enemy_Navigation : MonoBehaviour
     {
         _agent = GetComponent<NavMeshAgent>();
         _rigidbody = GetComponent<Rigidbody>();
+
+        // Запоминаем значение из префаба до того, как начнём его менять по углам.
+        if (_agent != null)
+            _finalStoppingDistance = _agent.stoppingDistance;
+
         ApplySettings();
     }
 
@@ -46,10 +60,18 @@ public class Enemy_Navigation : MonoBehaviour
         if (_agent == null) _agent = GetComponent<NavMeshAgent>();
         if (_agent == null) return;
 
-        // В префабе агент выключен: включаем, когда объект реально появился в сцене.
-        _agent.enabled = true;
-        if (!_agent.isOnNavMesh)
-            _agent.Warp(transform.position);
+        // В префабе агент выключен. Включаем его только у юнита, который уже
+        // стоит у NavMesh (объект из сцены). Юнит из пула в этот момент ещё
+        // висит в корне лагеря — его агента включит спавнер через RebuildAgent.
+        // Иначе Unity пишет «Failed to create agent because it is not close enough to the NavMesh».
+        if (NavMesh.SamplePosition(transform.position, out _, 2f, NavMesh.AllAreas))
+        {
+            SnapToNavMesh();
+            _agent.enabled = true;
+
+            if (!_agent.isOnNavMesh)
+                _agent.Warp(transform.position);
+        }
 
         if (_rigidbody != null) _rigidbody.useGravity = true;
 
@@ -69,7 +91,11 @@ public class Enemy_Navigation : MonoBehaviour
 
         if (_agent != null)
         {
-            _agent.isStopped = true;
+            // isStopped умеет только агент, стоящий на NavMesh, иначе Unity пишет
+            // «Stop can only be called on an active agent that has been placed on a NavMesh».
+            if (_agent.enabled && _agent.isOnNavMesh)
+                _agent.isStopped = true;
+
             _agent.enabled = false;
         }
 
@@ -91,7 +117,7 @@ public class Enemy_Navigation : MonoBehaviour
         // Для промежуточных углов хватает собственного допуска. На последнем
         // добавляем stoppingDistance агента, чтобы юнит остановился там же,
         // где останавливался до рефакторинга (10 м от цели в префабе).
-        float reach = _cornerReachDistance + (isLastCorner ? _agent.stoppingDistance : 0f);
+        float reach = _cornerReachDistance + (isLastCorner ? _finalStoppingDistance : 0f);
         if (_agent.remainingDistance > reach) return;
 
         if (isLastCorner)
@@ -122,8 +148,12 @@ public class Enemy_Navigation : MonoBehaviour
     {
         if (_agent == null) return;
 
-        _agent.isStopped = true;
-        _agent.ResetPath();
+        if (_agent.enabled && _agent.isOnNavMesh)
+        {
+            _agent.isStopped = true;
+            _agent.ResetPath();
+        }
+
         _hasDestination = false;
     }
 
@@ -133,8 +163,21 @@ public class Enemy_Navigation : MonoBehaviour
         if (_agent == null) _agent = GetComponent<NavMeshAgent>();
         if (_agent == null) return;
 
+        // Enemy_Health зовёт Resume из своего OnEnable — раньше, чем OnEnable
+        // этого компонента. Юнит из пула в этот момент ещё стоит в корне лагеря,
+        // далеко от сетки: тогда агента включит спавнер через RebuildAgent.
+        if (!NavMesh.SamplePosition(transform.position, out _, 2f, NavMesh.AllAreas))
+        {
+            _hasDestination = false;
+            return;
+        }
+
+        SnapToNavMesh();
         _agent.enabled = true;
-        _agent.isStopped = false;
+
+        // То же ограничение, что и в Stop: isStopped только для агента на NavMesh.
+        if (_agent.isOnNavMesh)
+            _agent.isStopped = false;
 
         if (_pathProvider != null) RefreshPath();
     }
@@ -170,6 +213,10 @@ public class Enemy_Navigation : MonoBehaviour
         }
 
         _cornerIndex = index;
+
+        // Промежуточные углы проходим вплотную, финальный — с прежним запасом.
+        _agent.stoppingDistance = index >= corners.Count - 1 ? _finalStoppingDistance : 0f;
+
         _hasDestination = _agent.SetDestination(corners[index]);
     }
 
@@ -202,5 +249,35 @@ public class Enemy_Navigation : MonoBehaviour
         _agent.speed = _speed;
         _agent.angularSpeed = _angularSpeed;
         _agent.acceleration = _acceleration;
+    }
+
+    /// <summary>
+    /// Пересоздаёт агента после переноса юнита (спавн, выдача из пула).
+    /// Агент, включённый в момент активации объекта, мог не встать на NavMesh.
+    /// </summary>
+    public void RebuildAgent()
+    {
+        if (_agent == null) _agent = GetComponent<NavMeshAgent>();
+        if (_agent == null) return;
+
+        _agent.enabled = false;
+        SnapToNavMesh();
+        _agent.enabled = true;
+
+        if (!_agent.isOnNavMesh)
+            _agent.Warp(transform.position);
+
+        if (_pathProvider != null)
+            RefreshPath();
+    }
+
+    /// <summary>
+    /// Ставит объект на ближайшую точку NavMesh. Нужно перед включением агента:
+    /// выключенный агент не привязан к сетке, а включённый в стороне от неё не создаётся.
+    /// </summary>
+    private void SnapToNavMesh()
+    {
+        if (NavMesh.SamplePosition(transform.position, out NavMeshHit hit, _navMeshSnapDistance, NavMesh.AllAreas))
+            transform.position = hit.position;
     }
 }
