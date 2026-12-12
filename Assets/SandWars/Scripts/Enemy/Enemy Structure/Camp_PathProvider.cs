@@ -78,6 +78,12 @@ public class Camp_PathProvider : MonoBehaviour
             && _path.corners.Length > 0)
         {
             _corners.AddRange(_path.corners);
+
+            // Частичный путь обрывается на последней достижимой точке: это бывает
+            // на стыке двух областей NavMesh, соединённых NavMeshLink. Добавляем
+            // настоящую цель последним углом, чтобы агент достроил остаток сам.
+            if (_path.status != NavMeshPathStatus.PathComplete)
+                _corners.Add(targetHit.position);
         }
 
         PathUpdated?.Invoke();

@@ -19,11 +19,19 @@ public class CoreStats : MonoBehaviour, IDamagable
     }
     public void ApplyDamage(int damage)
     {
-        CoreHP?.Invoke(damage);        
+        // Ядро уже уничтожено: урон больше не считаем, иначе HP уходит в минус
+        // и юниты продолжают бить мёртвый объект.
+        if (_currentHP <= 0) return;
+
+        CoreHP?.Invoke(damage);
     }
     private void CheckHP(int damage)
     {
-        _currentHP -= damage;
+        // Подписчиков на CoreHP может быть несколько за кадр — второй раз HP не трогаем.
+        if (_currentHP <= 0) return;
+
+        // Mathf.Max держит HP на нуле: экран смерти срабатывает ровно один раз.
+        _currentHP = Mathf.Max(0, _currentHP - damage);
         if (_currentHP == 0)
         {
             IsCoreDestroyed?.Invoke(true);
