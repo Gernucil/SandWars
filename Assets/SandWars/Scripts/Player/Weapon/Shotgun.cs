@@ -1,8 +1,10 @@
 ﻿using UnityEngine;
 
-public class Shotgun : BaseWeapon
+/// <summary>
+/// Дробовик: очередь лучей по ЛКМ, перезарядка тиками TimeTickSystem. Ввод сюда не заходит — Attack вызывает WeaponController.
+/// </summary>
+public sealed class Shotgun : BaseWeapon
 {
-    //////////////////////////////////////////////////
     [Header("Ray")]
     [SerializeField, Min(0)] private float _distance = Mathf.Infinity;
     [SerializeField] private int _shotCount = 1;
@@ -10,118 +12,129 @@ public class Shotgun : BaseWeapon
     [SerializeField] private float _forceValue = 1;
     [SerializeField] private QueryTriggerInteraction _interaction;
     [SerializeField] private LayerMask _layerMask;
-    //////////////////////////////////////////////////
+
     [Header("Particle System")]
     [SerializeField] private ParticleSystem _muzzleEffect;
     [SerializeField] private Sprite _hitEffectPrefab;
     [SerializeField] private float _hitEffectDestroyDelay = 2f;
-    //////////////////////////////////////////////////
+    [SerializeField, Min(1)] private int _hitEffectPoolLimit = 24;
+
     [Header("Spread")]
     [SerializeField] private bool _useSpread;
     [SerializeField, Min(0)] private float _spreadFactor = 1f;
-    //////////////////////////////////////////////////
-    
-    //////////////////////////////////////////////////
-    [Header("Time between shot")]
-    [SerializeField] private float _TimeBetweenShot = 10f; //time between shot - время между выстрелами
-    [SerializeField] private float _tick = 0;
-    private bool _isShooting = false;
-    //////////////////////////////////////////////////
-    private Ray ray;//for debuging
-    //////////////////////////////////////////////////
-    private void Start()
-    {
-        Init();
-    }
-    public void Init()
-    {
-        _weaponSocket = transform.parent;
-    }
-    private protected override void PerformAttack()
-    {        
-        if (_isShooting == false)
-        {
-            for (int i = 0; i <= _shotCount; i++)
-                GetRay();
-            _isShooting = true;
-        } 
-    }
-    private void Reload(TimeTickSystem.OnTickEventArgs e)
-    {
-        if (_isShooting)
-            if (_tick < _TimeBetweenShot)
-            {
-                _tick++;
-                if (_tick >= _TimeBetweenShot)
-                {
-                    SoundComponent.PlayReloadSoundEffect();
-                    _isShooting = false;                    
-                    _tick = 0;
-                }
-            }        
-    }
-    private void GetRay()
-    {
-        Physics.Raycast(ray, out RaycastHit hitInfo, _distance, _layerMask, _interaction);
-        var direction = _useSpread ? _startPoint.forward + CalculateSpread() : _startPoint.forward;
-        ray = new Ray(origin: _startPoint.position, direction);
-        PerformMuzzleEffect();
 
-        if (hitInfo.collider != null)
-            if (hitInfo.collider.TryGetComponent(out IDamagable damagable) != false)
-                damagable.ApplyDamage(_damage);
-        if (hitInfo.rigidbody != null)
-            if (hitInfo.rigidbody.TryGetComponent(out Rigidbody rb) != false)
-                rb.AddForce(transform.right * _forceValue, ForceMode.Impulse);
-        SpawnParticleEffectOnHit(hitInfo);      
-    }
-    private void OnDisable()
-    {
-        TimeTickSystem.OnTick -= Reload;
-    }
+    [Header("Time between shot")]
+    [Tooltip("Сколько тиков TimeTickSystem длится перезарядка")]
+    [SerializeField] private float _TimeBetweenShot = 10f;
+
+    private readonly System.Collections.Generic.List<PooledHitEffect> _hitEffects = new();
+    private int _hitEffectCursor;
+    private int _cooldownTicksLeft;
+
     private void OnEnable()
     {
-        TimeTickSystem.OnTick += Reload;
+        TimeTickSystem.OnTick += OnTick;
     }
-    private Vector3 CalculateSpread()
+
+    private void OnDisable()
     {
-        return new Vector3
-        {
-            x = Random.Range(-_spreadFactor, _spreadFactor),
-            y = Random.Range(-_spreadFactor, _spreadFactor),
-            z = Random.Range(-_spreadFactor, _spreadFactor)
-        };
+        TimeTickSystem.OnTick -= OnTick;
     }
+
+    public override void Attack()
+    {
+        if (_cooldownTicksLeft > 0) return;
+
+        PerformMuzzleEffect();
+
+        for (int i = 0; i < _shotCount; i++)
+            Shoot();
+
+        _cooldownTicksLeft = Mathf.CeilToInt(_TimeBetweenShot);
+    }
+
+    private void OnTick(TimeTickSystem.OnTickEventArgs e)
+    {
+        if (_cooldownTicksLeft <= 0) return;
+
+        _cooldownTicksLeft--;
+        if (_cooldownTicksLeft == 0)
+            SoundComponent.PlayReloadSoundEffect();
+    }
+
+    private void Shoot()
+    {
+        Vector3 direction = _useSpread ? Forward + CalculateSpread() : Forward;
+        var ray = new Ray(Origin, direction);
+
+        if (Physics.Raycast(ray, out RaycastHit hitInfo, _distance, _layerMask, _interaction))
+        {
+            if (hitInfo.collider.TryGetComponent(out IDamagable damagable))
+                damagable.ApplyDamage(_damage);
+
+            if (hitInfo.rigidbody != null)
+                hitInfo.rigidbody.AddForce(direction * _forceValue, ForceMode.Impulse);
+
+            SpawnHitEffect(hitInfo);
+        }
+    }
+
     private void PerformMuzzleEffect()
     {
         if (_muzzleEffect != null)
-        {
             _muzzleEffect.Play();
-        }
+
         SoundComponent.PlayFireSoundEffect();
     }
-    private void SpawnParticleEffectOnHit(RaycastHit hitInfo)
+
+    private Vector3 CalculateSpread()
     {
-        if (_hitEffectPrefab != null)
+        return new Vector3(
+            Random.Range(-_spreadFactor, _spreadFactor),
+            Random.Range(-_spreadFactor, _spreadFactor),
+            Random.Range(-_spreadFactor, _spreadFactor));
+    }
+
+    private void SpawnHitEffect(RaycastHit hitInfo)
+    {
+        if (_hitEffectPrefab == null) return;
+
+        PooledHitEffect hitEffect = GetHitEffect();
+        if (hitEffect == null) return;
+
+        hitEffect.transform.SetPositionAndRotation(hitInfo.point, Quaternion.LookRotation(hitInfo.normal));
+        hitEffect.Show(_hitEffectDestroyDelay);
+    }
+
+    // берём свободный эффект из пула, создаём новый или переиспользуем старый
+    private PooledHitEffect GetHitEffect()
+    {
+        for (int i = 0; i < _hitEffects.Count; i++)
         {
-            var hitEffectRotation = Quaternion.LookRotation(hitInfo.normal);
-            var hitEffect = Instantiate(_hitEffectPrefab, hitInfo.point, hitEffectRotation);
-
-            Destroy(hitEffect, _hitEffectDestroyDelay);
+            PooledHitEffect pooled = _hitEffects[i];
+            if (pooled != null && !pooled.gameObject.activeSelf)
+                return pooled;
         }
-    }
 
-    private static void DrawRay(Ray ray, Vector3 hitPosition, float distance)
-    {
-        const float hitPointRadius = .3f;
-        Gizmos.DrawRay(ray.origin, ray.direction * distance);
-        Gizmos.DrawSphere(hitPosition, hitPointRadius);
-    }
-    private void OnDrawGizmos()
-    {
-        var direction = _useSpread ? _startPoint.forward + CalculateSpread() : _startPoint.forward;
-        ray = new Ray(origin: _startPoint.position, direction);
-        Physics.Raycast(ray, out var hitInfo, _distance, _layerMask, _interaction);
-        DrawRay(ray, hitInfo.point, _distance);
+        if (_hitEffects.Count < _hitEffectPoolLimit)
+        {
+            // _hitEffectPrefab — это Sprite, а не префаб: Instantiate(Sprite) клонирует ассет и ничего не рисует,
+            // поэтому собираем объект вручную
+            var instance = new GameObject("HitEffect");
+            var spriteRenderer = instance.AddComponent<SpriteRenderer>();
+            spriteRenderer.sprite = _hitEffectPrefab;
+            instance.SetActive(false);
+
+            PooledHitEffect created = instance.AddComponent<PooledHitEffect>();
+            _hitEffects.Add(created);
+            return created;
+        }
+
+        // пул упёрся в лимит — берём самый старый эффект
+        if (_hitEffects.Count == 0) return null;
+
+        PooledHitEffect oldest = _hitEffects[_hitEffectCursor];
+        _hitEffectCursor = (_hitEffectCursor + 1) % _hitEffects.Count;
+        return oldest;
     }
 }

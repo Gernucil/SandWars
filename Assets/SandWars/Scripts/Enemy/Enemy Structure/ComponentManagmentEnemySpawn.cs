@@ -2,12 +2,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Глобальные настройки спавна врагов: сколько юнитов даёт одно здание,
-/// задержка между появлением и общий список созданных юнитов.
-/// <para>
-/// Класс оставлен под старым именем, потому что лежит на объекте в сцене
-/// и переименование сломало бы ссылку без ручной правки в редакторе.
-/// </para>
+/// Глобальные настройки спавна врагов. Имя класса старое — не переименовываем,
+/// чтобы не сломать ссылку в сцене.
 /// </summary>
 public class ComponentManagmentEnemySpawn : MonoBehaviour
 {
@@ -20,10 +16,10 @@ public class ComponentManagmentEnemySpawn : MonoBehaviour
     [Tooltip("Базовая длительность волны в секундах")]
     [SerializeField] private int _baseTime = 60;
 
-    /// <summary>Сколько юнитов спавнит одно здание лагеря.</summary>
+    /// <summary>Сколько юнитов спавнит одно здание.</summary>
     public static int GlobalUnitsSpawnCount { get; private set; }
 
-    /// <summary>Задержка между появлением юнитов, секунд.</summary>
+    /// <summary>Задержка между появлением юнитов, в секундах.</summary>
     public static float GlobalSpawnDelay { get; private set; }
 
     public Transform _targetPoint;
@@ -39,14 +35,14 @@ public class ComponentManagmentEnemySpawn : MonoBehaviour
 
     private void OnDisable() => Camp_EnemySpawn.EnemyObject -= AddList;
 
-    /// <summary>Запоминает созданного юнита — по их количеству считается длина волны.</summary>
+    /// <summary>Запоминает созданного юнита — по их числу считается длина волны.</summary>
     public void AddList(GameObject enemy)
     {
         if (enemy != null)
             _globalActiveEnemyList.Add(enemy);
     }
 
-    /// <summary>Длительность волны: по секунде на каждого юнита плюс база.</summary>
+    /// <summary>Длительность волны: база плюс задержка на каждого юнита.</summary>
     public float SetTime()
     {
         if (SpawnDelay <= 0)

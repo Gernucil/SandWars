@@ -30,16 +30,24 @@ public class Tower_SearchTarget : Trigger
 
     private void OnDestroy()
     {
-        // Раньше подписка не снималась — статическое событие держало башню после удаления.
+        // раньше подписка не снималась — событие держало башню после удаления
         EventBus.EnemyDied -= DeleteEnemyFromList;
     }
 
     private void Update()
     {
-        // Чистим только реально уничтоженные трансформы.
+        // чистим уничтоженные трансформы и чужие слои. После RemoveAt(i) обязательно continue,
+        // иначе ветка слоя обратится к чужому/несуществующему индексу
         for (int i = _enemyList.Count - 1; i >= 0; i--)
         {
-            if (_enemyList[i] == null)
+            Transform enemy = _enemyList[i];
+            if (enemy == null)
+            {
+                _enemyList.RemoveAt(i);
+                continue;
+            }
+
+            if ((_targetLayer.value & (1 << enemy.gameObject.layer)) == 0)
                 _enemyList.RemoveAt(i);
         }
 
@@ -58,7 +66,7 @@ public class Tower_SearchTarget : Trigger
         }
     }
 
-    /// <summary>Враг окончательно исчез — убираем его трансформ из списка цели.</summary>
+    // враг окончательно исчез — убираем его из списка цели
     private void DeleteEnemyFromList(Transform enemy)
     {
         if (_enemyList == null) return;

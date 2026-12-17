@@ -50,7 +50,7 @@ public class Timer
 
     public void Unpause()
     {
-        _isPaused = true;
+        _isPaused = false;
         Subscribe();
         OnTimerValueChangedEvent?.Invoke(_remainingSecond);
     }

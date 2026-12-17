@@ -8,12 +8,8 @@ using UnityEngine.Pool;
 using UnityEngine.Jobs;
 
 /// <summary>
-/// Экспериментальный прототип толпы на Burst/Jobs.
-/// <para>
-/// В самой игре НЕ используется: боевые юниты ходят через <see cref="Enemy_Navigation"/>
-/// и общий путь лагеря. Файл оставлен как демонстрация работы с
-/// <see cref="TransformAccessArray"/> и spatial hash.
-/// </para>
+/// Экспериментальный прототип толпы на Burst/Jobs. В игре не используется:
+/// боевые юниты ходят через Enemy_Navigation и общий путь лагеря.
 /// </summary>
 public class Enemy_Manager : MonoBehaviour
 {

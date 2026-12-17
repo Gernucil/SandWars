@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -6,12 +6,7 @@ using UnityEngine.Pool;
 using Random = UnityEngine.Random;
 
 /// <summary>
-/// Спавн и переиспользование юнитов одного лагеря.
-/// <para>
-/// Вместо <c>Instantiate</c> на каждую волну используется
-/// <see cref="ObjectPool{T}"/> из <c>UnityEngine.Pool</c>: мёртвые юниты
-/// не уничтожаются, а прячутся и выдаются снова.
-/// </para>
+/// Спавн юнитов лагеря и пул: мёртвые не уничтожаются, а прячутся и выдаются снова.
 /// </summary>
 public class Camp_EnemySpawn : MonoBehaviour
 {
@@ -30,10 +25,10 @@ public class Camp_EnemySpawn : MonoBehaviour
     [SerializeField] private CalculateUnitCost _unitCalculate;
     [SerializeField] private Camp_PathProvider _pathProvider;
 
-    /// <summary>Сколько всего юнитов в лагере (для подсчёта цены убийства).</summary>
+    /// <summary>Сколько всего юнитов в лагере — для подсчёта цены убийства.</summary>
     public static event Action<int> UnitsCount;
 
-    /// <summary>Создан новый юнит (нужно <see cref="ComponentManagmentEnemySpawn"/>).</summary>
+    /// <summary>Создан новый юнит (нужен ComponentManagmentEnemySpawn).</summary>
     public static event Action<GameObject> EnemyObject;
 
     private ObjectPool<Enemy> _pool;
@@ -54,15 +49,15 @@ public class Camp_EnemySpawn : MonoBehaviour
 
     private void Awake()
     {
-        // Если точки не заданы (в части сцен список пуст), берём EnemyCollectionPoint:
-        // корень лагеря висит на 13 м выше NavMesh, а точка сбора прижата к земле.
+        // если точки не заданы, берём EnemyCollectionPoint: корень лагеря висит выше NavMesh,
+        // а точка сбора прижата к земле
         if (_spawnPoint == null || _spawnPoint.Length == 0)
         {
             Transform collectionPoint = transform.Find("EnemyCollectionPoint");
             _spawnPoint = new[] { collectionPoint != null ? collectionPoint : transform };
         }
 
-        // Ссылку в лагере не проставляют — оставляем тот же запасной вариант, что был раньше.
+        // в лагере ссылку не проставляют — оставляем запасной вариант, как раньше
         if (_prefab == null)
             _prefab = Resources.Load<GameObject>("Prefabs/Tyler");
     }
@@ -134,12 +129,11 @@ public class Camp_EnemySpawn : MonoBehaviour
     {
         if (!isActiveAndEnabled) return;
 
-        // CalculateUnitCost лежит на System.prefab; в лагере ссылку не проставляют.
+        // CalculateUnitCost лежит на System.prefab; в лагере ссылку не проставляют
         if (_unitCalculate == null)
             _unitCalculate = FindFirstObjectByType<CalculateUnitCost>();
 
-        // Добираем пул и регистрируем всех юнитов до первого тика,
-        // чтобы UI успел посчитать длину волны.
+        // добираем пул и регистрируем юнитов до первого тика, чтобы UI успел посчитать длину волны
         PrepareUnits();
 
         if (_waveRoutine != null)
@@ -150,8 +144,7 @@ public class Camp_EnemySpawn : MonoBehaviour
 
     private IEnumerator ActivateWave()
     {
-        // Как и раньше: во время штурма новые волны не выходят на сцену,
-        // иначе бесконечный поток врагов не даст игроку передышки.
+        // во время штурма новые волны не выходят на сцену, иначе бесконечный поток врагов не даст передышки
         if (_isAttackTime)
         {
             _waveRoutine = null;
@@ -163,18 +156,14 @@ public class Camp_EnemySpawn : MonoBehaviour
             Enemy unit = _units[i];
             if (unit == null) continue;
 
-            // Включаем до переноса: у юнита есть Rigidbody, и при активации
-            // Unity возвращает его к позе, в которой он был выключен.
+            // включаем до переноса: из-за Rigidbody Unity вернёт юнита в старую позу
             unit.gameObject.SetActive(true);
 
             _nextSpawnPoint = _spawnPoint[Random.Range(0, _spawnPoint.Length)].position;
             unit.transform.SetPositionAndRotation(_nextSpawnPoint, Quaternion.identity);
-            unit.transform.localScale = new Vector3(
-                Random.Range(0.3f, 0.6f),
-                Random.Range(0.3f, 0.7f),
-                Random.Range(0.3f, 0.6f));
+            
 
-            // Агент включался в OnEnable ещё в старой точке и мог не создаться.
+            // агент мог не создаться в старой точке — пересоздаём после переноса
             unit.Navigation.RebuildAgent();
             unit.Initialize(PathProvider);
 
@@ -184,7 +173,7 @@ public class Camp_EnemySpawn : MonoBehaviour
         _waveRoutine = null;
     }
 
-    /// <summary>Создаёт один экземпляр. Вызывается пулом, когда запас пуст.</summary>
+    /// <summary>Создаёт одного юнита. Пул зовёт это, когда пуст.</summary>
     private Enemy CreateUnit()
     {
         if (_prefab == null)
@@ -193,7 +182,7 @@ public class Camp_EnemySpawn : MonoBehaviour
             return null;
         }
 
-        GameObject instance = Instantiate(_prefab, transform);
+        GameObject instance = Instantiate(_prefab, transform, true);
         Enemy enemy = instance.GetComponent<Enemy>();
 
         if (enemy == null)
@@ -222,7 +211,7 @@ public class Camp_EnemySpawn : MonoBehaviour
         if (unit != null) Destroy(unit.gameObject);
     }
 
-    /// <summary>Юнит окончательно умер: снимаем с волны и возвращаем в пул.</summary>
+    /// <summary>Юнит окончательно умер — убираем из волны и возвращаем в пул.</summary>
     private void HandleUnitDied(Enemy_Health health)
     {
         Enemy enemy = health.GetComponent<Enemy>();
@@ -230,7 +219,7 @@ public class Camp_EnemySpawn : MonoBehaviour
 
         _units.Remove(enemy);
 
-        // Цену убийства отдаём только во время штурма — как было раньше.
+        // цену убийства отдаём только во время штурма, как было раньше
         if (_isAttackTime && _unitCalculate != null)
             EventBus.SendEnemyKill(_unitCalculate.GetUnitCost());
 
@@ -241,13 +230,13 @@ public class Camp_EnemySpawn : MonoBehaviour
 
     private void Subscribe()
     {
-        UI_SkeletonTimer.UpdateWavesCount += StartWave;
-        UI_SkeletonTimer.IsAttackTime += GetAttackTime;
+        Data_WaveTimer.UpdateWavesCount += StartWave;
+        Data_WaveTimer.IsAttackTime += GetAttackTime;
     }
 
     private void Unsubscribe()
     {
-        UI_SkeletonTimer.UpdateWavesCount -= StartWave;
-        UI_SkeletonTimer.IsAttackTime -= GetAttackTime;
+        Data_WaveTimer.UpdateWavesCount -= StartWave;
+        Data_WaveTimer.IsAttackTime -= GetAttackTime;
     }
 }

@@ -1,21 +1,52 @@
 using System;
 using UnityEngine;
 
-public class Tech_EnableUI : MonoBehaviour, IInteractable
+/// <summary>Точка взаимодействия, которая открывает и закрывает панель технологий. E — переключить, Escape — закрыть.</summary>
+public class Tech_EnableUI : MonoBehaviour, IInteractable, ICloseable
 {
     [SerializeField] private GameObject _panel;
 
-    public static event Action UI_Active;
+    /// <summary>Панель открылась или закрылась (true — открыта).</summary>
+    public static event Action<bool> PanelStateChanged;
+
+    /// <summary>Открыта ли панель сейчас.</summary>
+    public bool IsOpen => _panel != null && _panel.activeSelf;
 
     private void Start()
     {
-        _panel.SetActive(false);
+        TowerBuildManager.Instance.CloseWindow += Close;
+        if (_panel != null)
+            _panel.SetActive(false);
     }
+
+    /// <summary>Переключает панель (E).</summary>
     public void Interact()
     {
-        _panel.SetActive(!_panel.activeSelf);
-        UI_Active?.Invoke();
+        SetOpen(!IsOpen);
     }
 
+    /// <summary>Закрывает панель, если она открыта (Escape).</summary>
+    public void Close()
+    {
+        SetOpen(false);
+    }
 
+    private void SetOpen(bool isOpen)
+    {
+        if (_panel == null || _panel.activeSelf == isOpen)
+            return;
+
+        _panel.SetActive(isOpen);
+        PanelStateChanged?.Invoke(isOpen);
+    }
+
+    private void OnDisable()
+    {
+        TowerBuildManager.Instance.CloseWindow -= Close;
+    }
+
+    private void OnDestroy()
+    {
+        TowerBuildManager.Instance.CloseWindow -= Close;
+    }
 }

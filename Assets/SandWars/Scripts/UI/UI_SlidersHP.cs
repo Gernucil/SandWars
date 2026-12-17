@@ -12,6 +12,15 @@ public class UI_SlidersHP : MonoBehaviour
         CoreStats.CoreHP += GetCoreDamageToUI;
         CoreStats.CoreMaxHP += SetCoreSliderMaxValue;
     }
+
+    private void OnDestroy()
+    {
+        // статические события живут дольше сцены — отписываемся, чтобы не держать уничтоженные слайдеры
+        PlayerStats.PlayerHP -= GetPlayerDamageToUI;
+        PlayerStats.PlayerMaxHP -= SetPlayerSliderMaxValue;
+        CoreStats.CoreHP -= GetCoreDamageToUI;
+        CoreStats.CoreMaxHP -= SetCoreSliderMaxValue;
+    }
     private void SetPlayerSliderMaxValue(int maxPlayerHP)
     {
         _sliderPlayerHP.maxValue = maxPlayerHP;

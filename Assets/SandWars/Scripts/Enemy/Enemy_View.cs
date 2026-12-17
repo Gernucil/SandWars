@@ -1,9 +1,6 @@
 using UnityEngine;
 
-/// <summary>
-/// Визуальная часть юнита: аниматор и партиклы смерти.
-/// Объединяет бывшие <c>Enemy_AnimatorController</c> и <c>Enemy_ParticleController</c>.
-/// </summary>
+/// <summary>Визуал юнита: аниматор и партиклы смерти.</summary>
 [DisallowMultipleComponent]
 public class Enemy_View : MonoBehaviour
 {
@@ -14,11 +11,14 @@ public class Enemy_View : MonoBehaviour
     private Enemy _enemy;
     private bool _bound;
 
+    // последнее отправленное значение — не дёргаем Animator каждый кадр
+    private float _lastVelocity = float.NaN;
+
     private void Awake()
     {
         _enemy = GetComponent<Enemy>();
 
-        // Аниматор лежит на модели (вложенный FBX), поэтому ищем и в детях.
+        // аниматор лежит на модели (вложенный FBX), поэтому ищем и в детях
         if (_animator == null)
             _animator = GetComponentInChildren<Animator>(true);
 
@@ -29,6 +29,7 @@ public class Enemy_View : MonoBehaviour
     private void OnEnable()
     {
         if (_animator != null) _animator.enabled = true;
+        _lastVelocity = float.NaN;
         RestartParticles();
 
         if (_enemy == null || _enemy.Attack == null || _enemy.Health == null) return;
@@ -51,18 +52,23 @@ public class Enemy_View : MonoBehaviour
     {
         if (_animator == null || _enemy == null || _enemy.Navigation == null) return;
 
-        // Параметр velocity управляет переходами Idle / Walk / Walk_Start.
-        _animator.SetFloat("velocity", _enemy.Navigation.Velocity);
+        // velocity управляет переходами Idle / Walk / Walk_Start
+        // Animator.SetFloat — вызов в нативный код, поэтому шлём только изменения
+        float velocity = _enemy.Navigation.Velocity;
+        if (Mathf.Approximately(velocity, _lastVelocity)) return;
+
+        _lastVelocity = velocity;
+        _animator.SetFloat("velocity", velocity);
     }
 
-    /// <summary>Проигрывает триггер удара в аниматоре.</summary>
+    // триггер удара в аниматоре
     private void PlayAttack()
     {
         if (_animator != null)
             _animator.SetTrigger("isAttacking");
     }
 
-    /// <summary>Запускает партиклы смерти в момент, когда HP упало до нуля.</summary>
+    // партиклы смерти в момент, когда HP упало до нуля
     private void PlayDeath(Enemy_Health health)
     {
         if (_deathParticles == null) return;
@@ -71,7 +77,7 @@ public class Enemy_View : MonoBehaviour
             particle.Play();
     }
 
-    /// <summary>Сбрасывает партиклы при возврате юнита из пула.</summary>
+    // сбрасываем партиклы при возврате из пула
     private void RestartParticles()
     {
         if (_deathParticles == null) return;

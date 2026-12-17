@@ -3,14 +3,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Атака юнита: копит кулдаун, просит проиграть анимацию удара и наносит урон
-/// по целям, которые находятся в триггере (сфера на корне префаба).
+/// Атака юнита по целям в триггере. Урон приходит из анимации, таймер только запускает удар.
 /// </summary>
-/// <remarks>
-/// Урон наносится НЕ по таймеру, а из анимации: состояние <c>Hit</c> вызывает
-/// <see cref="AnimationEvent_Attack"/> один раз за удар (см. <c>Enemy_StateMachine_Attack.cs</c>).
-/// Таймер здесь только запускает сам удар, иначе урон не был бы привязан к анимации.
-/// </remarks>
 [DisallowMultipleComponent]
 public class Enemy_Attack : MonoBehaviour
 {
@@ -28,10 +22,7 @@ public class Enemy_Attack : MonoBehaviour
     [SerializeField] private LayerMask _obstacleLayerMask;
     [SerializeField] private LayerMask _searchLayerMask;
 
-    /// <summary>
-    /// Пора проиграть анимацию удара. Если подписчиков нет (нет аниматора),
-    /// урон наносится сразу, чтобы юнит не остался безобидным.
-    /// </summary>
+    /// <summary>Пора играть анимацию удара. Если никто не подписан — бьём сразу.</summary>
     public event Action AttackStarted;
 
     private Enemy_Health _health;
@@ -44,14 +35,14 @@ public class Enemy_Attack : MonoBehaviour
 
     private void OnEnable()
     {
-        // Пул переиспользует объект: старые цели могли остаться от прошлой жизни.
+        // пул переиспользует объект — чистим старые цели
         _listCollider.Clear();
         _timer = _attackSpeed; // первый удар — сразу после появления
     }
 
     private void Update()
     {
-        // Мёртвый юнит не бьёт, даже пока проигрывается пауза перед исчезновением.
+        // мёртвый юнит не бьёт, даже пока висит до исчезновения
         if (_health != null && !_health.IsAlive) return;
 
         if (_listCollider.Count == 0)
@@ -86,17 +77,14 @@ public class Enemy_Attack : MonoBehaviour
         _listCollider.Remove(other);
     }
 
-    /// <summary>
-    /// Точка нанесения урона. Вызывается из состояния анимации <c>Hit</c>
-    /// (или напрямую, если аниматора нет).
-    /// </summary>
+    /// <summary>Наносит урон по целям из списка. Вызывается из состояния Hit или напрямую, если аниматора нет.</summary>
     public void AnimationEvent_Attack()
     {
         for (int i = _listCollider.Count - 1; i >= 0; i--)
         {
             Collider target = _listCollider[i];
 
-            // Цель могли убить/удалить между кадрами — чистим список на месте.
+            // цель могли убить между кадрами — чистим список на месте
             if (target == null)
             {
                 _listCollider.RemoveAt(i);
@@ -119,10 +107,6 @@ public class Enemy_Attack : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Совместимость с клипом удара: в FBX лежит AnimationEvent с именем
-    /// <c>TryAttackListMember</c> (так назывался метод до рефакторинга).
-    /// Имена событий внутри FBX кодом не правятся, поэтому метод оставлен как вход.
-    /// </summary>
+    /// <summary>Вызов из старого AnimationEvent в FBX (TryAttackListMember) — оставлен для совместимости.</summary>
     public void TryAttackListMember() => AnimationEvent_Attack();
 }

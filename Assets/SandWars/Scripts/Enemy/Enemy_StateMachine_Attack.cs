@@ -1,13 +1,6 @@
 using UnityEngine;
 
-/// <summary>
-/// Состояние анимации <c>Hit</c>.
-/// <para>
-/// Наносит урон один раз за вход в состояние, в момент 0.9 нормализованного времени.
-/// Это заменяет AnimationEvent: клипы лежат внутри FBX и кодом не редактируются,
-/// а состояние уже привязано в контроллере аниматора.
-/// </para>
-/// </summary>
+/// <summary>Состояние анимации Hit: один раз за вход наносит урон на 0.9 времени клипа.</summary>
 public class Attack : StateMachineBehaviour
 {
     private bool _damageApplied;
@@ -24,7 +17,7 @@ public class Attack : StateMachineBehaviour
 
         _damageApplied = true;
 
-        // Аниматор живёт на модели-ребёнке, а Enemy_Attack — на корне префаба.
+        // аниматор на модели-ребёнке, а Enemy_Attack — на корне префаба
         Enemy_Attack attack = animator.GetComponentInParent<Enemy_Attack>();
         if (attack != null)
             attack.AnimationEvent_Attack();

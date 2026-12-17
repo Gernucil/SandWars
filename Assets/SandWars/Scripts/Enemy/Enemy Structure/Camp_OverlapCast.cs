@@ -1,10 +1,7 @@
-﻿using System;
+using System;
 using UnityEngine;
 
-/// <summary>
-/// Реакция лагеря на урон: если по кому-то из юнитов попали,
-/// лагерь ищет игрока рядом с точкой сбора и отправляет юнитов к нему.
-/// </summary>
+/// <summary>Реакция лагеря на урон: если попали по юниту — ищем игрока рядом с точкой сбора и ведём юнитов к нему.</summary>
 public class Camp_OverlapCast : MonoBehaviour
 {
     [Header("Overlap search")]
@@ -27,15 +24,15 @@ public class Camp_OverlapCast : MonoBehaviour
 
     private void OnEnable()
     {
-        // Раньше подписка шла на событие экземпляра как на статическое (ошибка компиляции).
+        // раньше подписка шла на событие экземпляра как на статическое (ошибка компиляции)
         Enemy_Health.AnyDamaged += CastOverlap;
-        UI_SkeletonTimer.IsAttackTime += GetAttackTime;
+        Data_WaveTimer.IsAttackTime += GetAttackTime;
     }
 
     private void OnDisable()
     {
         Enemy_Health.AnyDamaged -= CastOverlap;
-        UI_SkeletonTimer.IsAttackTime -= GetAttackTime;
+        Data_WaveTimer.IsAttackTime -= GetAttackTime;
 
         if (_searching)
         {
@@ -52,7 +49,7 @@ public class Camp_OverlapCast : MonoBehaviour
 
         _time = 10;
 
-        // Не подписываемся повторно: иначе TimeUpdate вызывался бы несколько раз за тик.
+        // повторно не подписываемся, иначе TimeUpdate вызывался бы несколько раз за тик
         if (_isAttackTime || _searching) return;
 
         _searching = true;
@@ -78,7 +75,7 @@ public class Camp_OverlapCast : MonoBehaviour
         _searching = false;
     }
 
-    /// <summary>Спрашиваем у сферы, коснулся ли её кто-то.</summary>
+    // спрашиваем у сферы, коснулся ли её кто-то
     private bool TryFindEnemies()
     {
         Vector3 position = _overlapStartPoint.TransformPoint(_offset);
@@ -86,7 +83,7 @@ public class Camp_OverlapCast : MonoBehaviour
         return _overlapResultsCount > 0;
     }
 
-    /// <summary>Ищем в списке коснувшихся нужные компоненты и отдаём их позиции.</summary>
+    // ищем в списке коснувшихся нужные компоненты и отдаём их позиции
     private void TryMoveToEnemies()
     {
         for (int i = 0; i < _overlapResultsCount; i++)
@@ -98,7 +95,7 @@ public class Camp_OverlapCast : MonoBehaviour
         }
     }
 
-    /// <summary>Кастуем сферу в мире, чтобы найти коллайдеры рядом.</summary>
+    // кастуем сферу в мире, чтобы найти коллайдеры рядом
     private int OverlapSphere(Vector3 position)
     {
         return Physics.OverlapSphereNonAlloc(

@@ -14,26 +14,35 @@ public class Tower_Archer : Tower_BaseAttack
     [SerializeField] private Transform _crossbow;
     [SerializeField] private LayerMask _layerMask;
     [SerializeField] private QueryTriggerInteraction _interaction;
-    private const float _timeTick = .1f;
     [SerializeField] private float _time;
     
-    private void TickUpdate(TimeTickSystem.OnTickEventArgs args)
+    private void Update()
     {
         PerformAttack();
     }
-
     protected override void PerformAttack()
     {
-        if (_time < _attackSpeed) _time += _timeTick;
+        // _attackSpeed в секундах, поэтому копим реальное время, а не 0.1 на кадр —
+        // иначе темп стрельбы зависел бы от FPS
+        if (_time < _attackSpeed)
+        {
+            _time += Time.deltaTime;
+            if (_time > _attackSpeed) _time = _attackSpeed;
+        }
+
         if (_time >= _attackSpeed)
         {
             Ray ray = new(origin: _startPoint.position, _startPoint.forward);
             if (Physics.Raycast(ray, out RaycastHit hitInfo, _attackRadius, _layerMask, _interaction))
             {
+                
                 if (hitInfo.collider.TryGetComponent(out IDamagable damagable) != false)
+                {                    
                     damagable.ApplyDamage(_towerDamage);
+                    _time = 0;
+                }                    
                 else return;
-                _time = 0;
+                
             }
         }
     }
@@ -73,12 +82,10 @@ public class Tower_Archer : Tower_BaseAttack
     }
     private void Subscribe()
     {
-        TimeTickSystem.OnTick += TickUpdate;
         EventBus.OnEnemyDetected += RotateTower;
     }
     private void Unsubscribe()
     {
-        TimeTickSystem.OnTick -= TickUpdate;
         EventBus.OnEnemyDetected -= RotateTower;
     }
 

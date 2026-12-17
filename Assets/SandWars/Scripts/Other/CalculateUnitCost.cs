@@ -16,7 +16,7 @@ public class CalculateUnitCost: MonoBehaviour
     private void OnEnable()
     {
         Camp_EnemySpawn.UnitsCount += GetUnitsCount;
-        UI_SkeletonTimer.MaxTimerValue += GetMaxTimerValue;
+        Data_WaveTimer.MaxTimerValue += GetMaxTimerValue;
     }
     private void CalculateCost()
     {
@@ -37,6 +37,6 @@ public class CalculateUnitCost: MonoBehaviour
     private void OnDisable()
     {
         Camp_EnemySpawn.UnitsCount -= GetUnitsCount;
-        UI_SkeletonTimer.MaxTimerValue -= GetMaxTimerValue;
+        Data_WaveTimer.MaxTimerValue -= GetMaxTimerValue;
     }
 }

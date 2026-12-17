@@ -1,5 +1,4 @@
 using System.Collections;
-using Unity.VisualScripting;
 using UnityEngine;
 
 public class Grenade : MonoBehaviour
@@ -20,31 +19,54 @@ public class Grenade : MonoBehaviour
     [SerializeField] private Collider[] _overlapResults = new Collider[64];
     private int _overlapResultsCount;
 
-    private void Start()
+    // true, если граната живёт в пуле: после взрыва не уничтожаем, а прячем до следующего броска
+    private bool _pooled;
+
+    private Coroutine _explodeRoutine;
+
+    private void OnEnable()
     {
-        WaitForSeconds wait = new(_grenadeLifeTime);
-        StartCoroutine(ExplodeAfterDelay(wait));
+        // при возврате из пула Start не вызывается, поэтому взрыв запускаем из OnEnable
+        if (_explodeRoutine != null)
+            StopCoroutine(_explodeRoutine);
+
+        _explodeRoutine = StartCoroutine(ExplodeAfterDelay(new WaitForSeconds(_grenadeLifeTime)));
     }
+
+    private void OnDisable()
+    {
+        if (_explodeRoutine == null) return;
+
+        StopCoroutine(_explodeRoutine);
+        _explodeRoutine = null;
+    }
+
+    /// <summary>Помечает гранату как живущую в пуле.</summary>
+    public void MarkPooled() => _pooled = true;
+
     private IEnumerator ExplodeAfterDelay(WaitForSeconds wait)
     {
         yield return wait;
-                          
-        TryDealDamage();                    
+
+        TryDealDamage();
     }
+
     private void FixedUpdate()
     {
         GetCollidesCount();
     }
+
     private bool GetCollidesCount()
     {
         var position = transform.position;
-        
+
         _overlapResultsCount = OverlapSphere(position);
-        
-        return _overlapResultsCount > 0;        
+
+        return _overlapResultsCount > 0;
     }
+
     private void TryDealDamage()
-    {        
+    {
         for (int i = 0; i < _overlapResultsCount; i++)
         {
             if (_considerObstacles)
@@ -57,18 +79,24 @@ public class Grenade : MonoBehaviour
                     continue;
             }
             if (_overlapResults[i].TryGetComponent(out IDamagable damage) == false)
-                    continue;                          
-                
+                continue;
+
             if (_overlapResults[i].TryGetComponent(out Rigidbody rb) == false)
-                    continue;
-                
+                continue;
+
             rb.AddExplosionForce(_explosionForce, transform.position, _sphereRadius, _upwardsModifier, _forceMode);
             damage.ApplyDamage(_damage);
         }
-        Destroy(gameObject);
+
+        // в пуле гранату не уничтожаем, а прячем — объект пойдёт в следующий бросок
+        if (_pooled)
+            gameObject.SetActive(false);
+        else
+            Destroy(gameObject);
     }
+
     private int OverlapSphere(Vector3 position)
-    {   
+    {
         return Physics.OverlapSphereNonAlloc(position, radius: _sphereRadius, _overlapResults, _searchLayerMask.value, QueryTriggerInteraction.Ignore);
     }
 

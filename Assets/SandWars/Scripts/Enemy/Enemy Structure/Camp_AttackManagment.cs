@@ -1,13 +1,6 @@
 using UnityEngine;
 
-/// <summary>
-/// Решает, куда идти всем юнитам лагеря: к базе игрока во время штурма
-/// или к точке сбора во время отсчёта.
-/// <para>
-/// Сам путь не считает — отдаёт цель <see cref="Camp_PathProvider"/>,
-/// который делает это один раз на весь лагерь.
-/// </para>
-/// </summary>
+/// <summary>Выбирает цель для юнитов лагеря: база во время штурма или точка сбора. Сам путь считает Camp_PathProvider.</summary>
 public class Camp_AttackManagment : MonoBehaviour
 {
     public static Camp_AttackManagment instance;
@@ -29,7 +22,7 @@ public class Camp_AttackManagment : MonoBehaviour
         if (_pathProvider == null)
             _pathProvider = GetComponent<Camp_PathProvider>();
 
-        // Раньше _position стартовала из (0,0,0), и юниты шли в мировое начало координат.
+        // раньше _position стартовала из (0,0,0), и юниты шли в мировое начало координат
         if (_collectionPoint != null)
             _position = _collectionPoint.position;
     }
@@ -59,14 +52,14 @@ public class Camp_AttackManagment : MonoBehaviour
     private void SubscribeEvent()
     {
         TimeTickSystem.OnTick += TimeTickUpdate;
-        UI_SkeletonTimer.IsAttackTime += AttackBase;
+        Data_WaveTimer.IsAttackTime += AttackBase;
         CoreStats.CoreTransform += GetPlayerBasePosition;
     }
 
     private void UnsubscribeEvent()
     {
         TimeTickSystem.OnTick -= TimeTickUpdate;
-        UI_SkeletonTimer.IsAttackTime -= AttackBase;
+        Data_WaveTimer.IsAttackTime -= AttackBase;
         CoreStats.CoreTransform -= GetPlayerBasePosition;
     }
 }

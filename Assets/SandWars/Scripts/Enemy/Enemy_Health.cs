@@ -2,26 +2,20 @@ using System;
 using System.Collections;
 using UnityEngine;
 
-/// <summary>
-/// Здоровье юнита: принимает урон, запускает смерть и раздаёт события.
-/// Заменяет старый <c>Enemy_Stats</c>, но больше не наследуется от <see cref="Enemy"/>.
-/// </summary>
+/// <summary>Здоровье юнита: урон, смерть и события для лагеря и спавнера.</summary>
 [DisallowMultipleComponent]
 public class Enemy_Health : MonoBehaviour, IDamagable
 {
-    /// <summary>
-    /// Любой юнит в сцене получил урон. Нужно лагерям, которые хотят реагировать
-    /// на нападение (например, <see cref="Camp_OverlapCast"/>).
-    /// </summary>
+    /// <summary>Любой юнит получил урон — нужно лагерям вроде Camp_OverlapCast.</summary>
     public static event Action<Enemy_Health, int> AnyDamaged;
 
     /// <summary>Этот юнит получил урон.</summary>
     public event Action<Enemy_Health, int> Damaged;
 
-    /// <summary>Юнит начал умирать (HP &lt;= 0), но ещё не исчез.</summary>
+    /// <summary>Юнит начал умирать (HP <= 0), но ещё не исчез.</summary>
     public event Action<Enemy_Health> DeathStarted;
 
-    /// <summary>Юнит полностью умер и его можно вернуть в пул.</summary>
+    /// <summary>Юнит умер окончательно — можно вернуть в пул.</summary>
     public event Action<Enemy_Health> Died;
 
     [Header("Здоровье")]
@@ -52,7 +46,7 @@ public class Enemy_Health : MonoBehaviour, IDamagable
         if (_aliveSkeletonMeshRenderer == null)
             _aliveSkeletonMeshRenderer = GetComponentInChildren<SkinnedMeshRenderer>(true);
 
-        // Берём именно нетриггерный коллайдер: триггер атаки трогать нельзя.
+        // берём именно не-триггерный коллайдер: триггер атаки трогать нельзя
         if (_boxCollider == null)
         {
             foreach (Collider collider in GetComponents<Collider>())
@@ -69,11 +63,11 @@ public class Enemy_Health : MonoBehaviour, IDamagable
 
     private void OnEnable()
     {
-        // Пул переиспользует объект — при выдаче возвращаем здоровье и видимость.
+        // пул переиспользует объект — при выдаче возвращаем здоровье и видимость
         ResetHealth();
     }
 
-    /// <summary>Возвращает юнита в строй: полное HP, включённые коллайдер и меш.</summary>
+    /// <summary>Возвращает юнита в строй: полное HP, коллайдер и меш включены.</summary>
     public void ResetHealth()
     {
         if (_deathRoutine != null)
@@ -84,13 +78,14 @@ public class Enemy_Health : MonoBehaviour, IDamagable
 
         CurrentHP = _unitMaxHP;
         IsAlive = true;
+        gameObject.layer = 6;
 
         if (_boxCollider != null) _boxCollider.enabled = true;
         if (_aliveSkeletonMeshRenderer != null) _aliveSkeletonMeshRenderer.enabled = true;
         if (_navigation != null) _navigation.Resume();
     }
 
-    /// <summary>Наносит урон. После смерти повторный урон игнорируется.</summary>
+    /// <summary>Наносит урон. После смерти урон не проходит.</summary>
     public void ApplyDamage(int damage)
     {
         if (!IsAlive || damage <= 0) return;
@@ -106,22 +101,19 @@ public class Enemy_Health : MonoBehaviour, IDamagable
     private void BeginDeath()
     {
         IsAlive = false;
-        DeathStarted?.Invoke(this);
-        _deathRoutine = StartCoroutine(DeathRoutine());
-    }
-
-    /// <summary>
-    /// Даёт визуалу доиграть, затем прячет меш и коллайдер и сообщает <see cref="Died"/>.
-    /// По этому событию спавнер возвращает юнита в пул.
-    /// </summary>
-    private IEnumerator DeathRoutine()
-    {
-        yield return _deathWait;
-
         if (_navigation != null) _navigation.Stop();
         if (_boxCollider != null) _boxCollider.enabled = false;
         if (_aliveSkeletonMeshRenderer != null) _aliveSkeletonMeshRenderer.enabled = false;
+        gameObject.layer = 0;
+        DeathStarted?.Invoke(this);
+        
+        _deathRoutine = StartCoroutine(DeathRoutine());
+    }
 
+    /// <summary>Ждёт паузу, чтобы доиграла анимация, потом сообщает Died — по нему спавнер возвращает юнита в пул.</summary>
+    private IEnumerator DeathRoutine()
+    {
+        yield return _deathWait;
         _deathRoutine = null;
         Died?.Invoke(this);
     }

@@ -32,7 +32,16 @@ public class OreStats : MonoBehaviour, IDamagable
         _resCount = Random.Range(1, 5);
         for (int i = 0; i < OreNuggets.Count; i++)
         {
-            OreNuggetsRB.Add(OreNuggets[i].GetComponent<Rigidbody>());
+            
+            // пока руда цела, куски лежат внутри камня и симулировать их незачем:
+            // 21 тело на яму, 13 ям — это 273 тела в физике. Размораживаем только при разрушении
+            if (OreNuggets[i].TryGetComponent<Rigidbody>(out var nuggetBody))
+            {
+                nuggetBody.isKinematic = true;
+                nuggetBody.useGravity = false;
+            }
+
+            OreNuggetsRB.Add(nuggetBody);
             OreNuggetsVector3.Add(OreNuggets[i].transform.position);
         }
         for (int i = 0; i < BrokenPit.Count; i++)
@@ -57,7 +66,15 @@ public class OreStats : MonoBehaviour, IDamagable
         Rock_FullPlatform.SetActive(false);
         
         BrokenPit.ForEach(x => x.SetActive(true));
-        OreNuggetsRB.ForEach(x => x.useGravity = true);
+
+        // куски оживают: снимаем kinematic и включаем гравитацию
+        foreach (Rigidbody nuggetBody in OreNuggetsRB)
+        {
+            if (nuggetBody == null) continue;
+
+            nuggetBody.isKinematic = false;
+            nuggetBody.useGravity = true;
+        }
         
         _sphereCollider.enabled = false;
 
@@ -67,10 +84,19 @@ public class OreStats : MonoBehaviour, IDamagable
         yield return wait;
 
         BrokenPit.ForEach(x => x.SetActive(false));
-        OreNuggetsRB.ForEach(x => x.useGravity = false);
+        foreach (Rigidbody nuggetBody in OreNuggetsRB)
+        {
+            if (nuggetBody == null) continue;
+
+            nuggetBody.useGravity = false;
+            nuggetBody.isKinematic = true;
+        }
         OreNuggets.ForEach(x => x.SetActive(false));
+
+        yield return wait;
+        RespawnOre();
         
-        StopCoroutine(DestroyOre());
+        StopCoroutine(DestroyOre());        
     }
     public void RespawnOre()
     {
@@ -86,5 +112,14 @@ public class OreStats : MonoBehaviour, IDamagable
             BrokenPit[i].transform.position = BrokenPitVector3[i];
         for (int i = 0; i < OreNuggets.Count; i++)
             OreNuggets[i].transform.position = OreNuggetsVector3[i];
+
+        // снова замораживаем куски, иначе после респавна они будут падать
+        foreach (Rigidbody nuggetBody in OreNuggetsRB)
+        {
+            if (nuggetBody == null) continue;
+
+            nuggetBody.useGravity = false;
+            nuggetBody.isKinematic = true;
+        }
     }
 }

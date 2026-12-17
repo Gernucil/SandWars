@@ -4,12 +4,7 @@ using UnityEngine;
 using UnityEngine.AI;
 
 /// <summary>
-/// Один маршрут на весь лагерь.
-/// <para>
-/// Путь пересчитывается только при смене цели, а не для каждого юнита.
-/// Юниты читают готовые углы и ведут по ним свой <see cref="NavMeshAgent"/>.
-/// Это и есть «расчёт пути один раз для всех».
-/// </para>
+/// Один маршрут на весь лагерь. Пересчитываем только при смене цели, а не для каждого юнита.
 /// </summary>
 [DisallowMultipleComponent]
 public class Camp_PathProvider : MonoBehaviour
@@ -29,7 +24,7 @@ public class Camp_PathProvider : MonoBehaviour
     private Vector3 _target;
     private bool _hasTarget;
 
-    /// <summary>Готовые углы общего маршрута от лагеря к цели.</summary>
+    /// <summary>Готовые углы маршрута от лагеря к цели.</summary>
     public IReadOnlyList<Vector3> Corners => _corners;
 
     /// <summary>Маршрут пересчитан — юнитам нужно взять новые углы.</summary>
@@ -37,20 +32,15 @@ public class Camp_PathProvider : MonoBehaviour
 
     private void Awake()
     {
-        // NavMeshPath нельзя создавать в инициализаторе поля: Unity бросает
-        // UnityException при импорте MonoBehaviour и префаб ломается.
+        // NavMeshPath нельзя создавать в поле: Unity кидает исключение при импорте MonoBehaviour
         _path = new();
 
-        // Корень лагеря висит над землёй и внутри стен, поэтому маршрут
-        // строим от точки сбора — туда же стягивается вся волна.
+        // корень лагеря висит над землёй и внутри стен, поэтому строим путь от точки сбора
         if (_startPoint == null)
             _startPoint = transform.Find("EnemyCollectionPoint");
     }
 
-    /// <summary>
-    /// Задаёт цель для всех юнитов лагеря.
-    /// Повторный вызов с той же целью ничего не пересчитывает.
-    /// </summary>
+    /// <summary>Задаёт цель для всех юнитов лагеря. Та же цель повторно путь не пересчитывает.</summary>
     public void SetTarget(Vector3 target)
     {
         if (_hasTarget && (target - _target).sqrMagnitude < _targetTolerance * _targetTolerance)
@@ -73,15 +63,14 @@ public class Camp_PathProvider : MonoBehaviour
             ? startHit.position
             : startOrigin;
 
-        // Считаем путь без агента: одна общая нитка на всех.
+        // считаем путь без агента — одна общая нитка на всех
         if (NavMesh.CalculatePath(start, targetHit.position, NavMesh.AllAreas, _path)
             && _path.corners.Length > 0)
         {
             _corners.AddRange(_path.corners);
 
-            // Частичный путь обрывается на последней достижимой точке: это бывает
-            // на стыке двух областей NavMesh, соединённых NavMeshLink. Добавляем
-            // настоящую цель последним углом, чтобы агент достроил остаток сам.
+            // если путь неполный (стык областей через NavMeshLink) — добавляем
+            // настоящую цель последним углом, чтобы агент достроил остаток сам
             if (_path.status != NavMeshPathStatus.PathComplete)
                 _corners.Add(targetHit.position);
         }

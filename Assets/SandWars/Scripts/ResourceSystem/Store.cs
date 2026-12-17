@@ -6,10 +6,10 @@ public class Store : MonoBehaviour
     [SerializeField] private int StoredRes;
     public static event Action<int> ResUpdate;
 
-    /// <summary>Хранилище ресурсов текущей сцены. Нужно тем, кто тратит ресурсы (постройка башен).</summary>
+    /// <summary>Хранилище ресурсов сцены. Нужно тем, кто тратит ресурсы (постройка башен).</summary>
     public static Store Instance { get; private set; }
 
-    /// <summary>Сколько ресурсов лежит в хранилище прямо сейчас.</summary>
+    /// <summary>Сколько ресурсов в хранилище сейчас.</summary>
     public int Resources => StoredRes;
 
     private void Awake()
@@ -44,27 +44,27 @@ public class Store : MonoBehaviour
         StoredRes -= neededRes;
     }
 
-    /// <summary>
-    /// Пытается списать ресурсы. Ничего не списывает, если их не хватает.
-    /// </summary>
-    /// <param name="amount">Сколько ресурсов нужно. Ноль и отрицательные значения считаются бесплатной покупкой.</param>
-    /// <returns><c>true</c>, если ресурсы списаны; <c>false</c>, если их не хватило.</returns>
+    /// <summary>Пытается списать ресурсы. Если не хватает — ничего не списывает.</summary>
+    /// <param name="amount">Сколько нужно. 0 и отрицательные значения — бесплатно.</param>
+    /// <returns>true, если списали; false, если не хватило.</returns>
     public bool TrySpend(int amount)
     {
         if (amount <= 0)
             return true;
 
         if (StoredRes < amount)
+        {
+            Debug.Log($"Ресурсов недостаточно, а конкретно: {amount - StoredRes} ещё не хватает");
             return false;
+        }
+            
 
         GetRes(amount);
         ResUpdate?.Invoke(StoredRes);
         return true;
     }
 
-    /// <summary>
-    /// Возвращает ресурсы в хранилище. Нужен для отката неудачной покупки.
-    /// </summary>
+    /// <summary>Возвращает ресурсы в хранилище. Нужно для отката неудачной покупки.</summary>
     public void Add(int amount)
     {
         if (amount <= 0)

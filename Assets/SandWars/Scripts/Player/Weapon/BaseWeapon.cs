@@ -1,53 +1,17 @@
-﻿using System;
-using UnityEngine;
+﻿using UnityEngine;
 
-public class BaseWeapon : MonoBehaviour
+/// <summary>Базовый класс оружия: точка выстрела и один метод атаки. Ввод, смена оружия и пул — в WeaponController.</summary>
+public abstract class BaseWeapon : MonoBehaviour
 {
-    public static BaseWeapon Instance;
-    [SerializeField] private protected Transform _weaponSocket;
+    [Tooltip("Точка, из которой летит выстрел/снаряд. Если пуста — берётся transform оружия.")]
     [SerializeField] private protected Transform _startPoint;
-    [SerializeField] private int _index;
 
-    private void Awake()
-    {
-        Instance = this;
-    }
-    private void Start()
-    {
-        WeaponPool.instance.Socket = _weaponSocket.transform;
-    }
+    /// <summary>Мировая точка начала атаки.</summary>
+    protected Vector3 Origin => _startPoint != null ? _startPoint.position : transform.position;
 
-    private void Update()
-    {
-        if (Input.GetKeyDown(KeyCode.Mouse0))
-        {
-            if (_index == 0)
-            {
-                PerformAttack();
-            }
-                
-            if (_index == 1)
-                ThrowGrenade();            
-        }
-        if (Input.GetKeyDown(KeyCode.Alpha1))
-             GetWeapon();       
-    }
-    //здесь мы получаем какое оружие у нас есть в списке и активируем его на сцене
-    private void GetWeapon()
-    {
-        if (_index < 2)
-        {
-            _index++;
-            if (_index >= 2)
-                _index = 0;            
-        }
-        GameObject _staff = WeaponPool.instance.GetPooledObject(_index);
-        if (_staff != null) 
-        {
-            _staff.transform.position = _weaponSocket.position;    
-            _staff.SetActive(true);                     
-        }
-    }
-    private protected virtual void PerformAttack() { }
-    private protected virtual void ThrowGrenade() { }
+    /// <summary>Направление атаки.</summary>
+    protected Vector3 Forward => _startPoint != null ? _startPoint.forward : transform.forward;
+
+    /// <summary>Совершает атаку. Вызывается контроллером по ЛКМ.</summary>
+    public abstract void Attack();
 }

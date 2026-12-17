@@ -1,23 +1,52 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 
+/// <summary>Взаимодействие с объектами вокруг игрока: E — использовать, Escape — закрыть открытую панель.</summary>
 public class Player_Interaction : Trigger
 {
-    private List<IInteractable> _interactiveList;
+    /// <summary>Передвижение можно/нельзя включать (открылась или закрылась панель).</summary>
+    public static event Action<bool> MovementEnabledChanged;
 
-    public static event Action IsDisableMovement;
+    private readonly List<IInteractable> _interactiveList = new();
+    private Player_Input _input;
 
-    private void Start()
+    private void Awake()
     {
-        _interactiveList = new List<IInteractable>();
-        Tech_EnableUI.UI_Active += DisableMovement;
         _interfaceName = "IInteractable";
+        _input = GetComponentInParent<Player_Input>();
     }
+
+    private void OnEnable()
+    {
+        Tech_EnableUI.PanelStateChanged += OnPanelStateChanged;
+
+        if (_input == null)
+            _input = FindFirstObjectByType<Player_Input>();
+
+        if (_input != null)
+        {
+            _input.InteractPressed += Interact;
+            _input.CancelPressed += CancelOpenPanels;
+        }
+    }
+
+    private void OnDisable()
+    {
+        Tech_EnableUI.PanelStateChanged -= OnPanelStateChanged;
+
+        if (_input != null)
+        {
+            _input.InteractPressed -= Interact;
+            _input.CancelPressed -= CancelOpenPanels;
+        }
+    }
+
     protected override void OnEnter(GameObject other)
     {
-        _interactiveList.Add(TryGetInterface(other));
+        IInteractable interactable = TryGetInterface(other);
+        if (interactable != null)
+            _interactiveList.Add(interactable);
     }
 
     protected override void OnExit(GameObject other)
@@ -28,37 +57,40 @@ public class Player_Interaction : Trigger
     private IInteractable TryGetInterface(GameObject other)
     {
         if (other == null) return null;
-        
+
         if (other.TryGetComponent(out IInteractable interact))
             return interact;
-        
-        interact = other.GetComponentInChildren<IInteractable>();
-        return interact;
+
+        return other.GetComponentInChildren<IInteractable>();
     }
 
-    private void LateUpdate()
+    private void Interact()
     {
         if (_interactiveList.Count == 0) return;
 
         Cleaning.CleanupList(_interactiveList);
+        if (_interactiveList.Count == 0) return;
 
-        if (_interactiveList != null && Input.GetKeyDown(KeyCode.E)) // на данный момент обращение идёт конкретно к первому элементу списка,
-            _interactiveList.FirstOrDefault().Interact();           // позже надо подкрутить к этому переключение между элементами с помощью вращения колёсика мышки
+        // на данный момент обращение идёт конкретно к первому элементу списка,
+        // позже надо подкрутить к этому переключение между элементами с помощью вращения колёсика мышки
+        _interactiveList[0].Interact();
     }
 
-    private void DisableMovement()
+    // Escape: закрываем открытую панель рядом с игроком
+    private void CancelOpenPanels()
     {
-        IsDisableMovement?.Invoke();
+        for (int i = 0; i < _interactiveList.Count; i++)
+        {
+            if (_interactiveList[i] is ICloseable closeable && closeable.IsOpen)
+            {
+                closeable.Close();
+                return;
+            }
+        }
     }
 
-
-    private void OnDisable()
+    private void OnPanelStateChanged(bool isOpen)
     {
-        Tech_EnableUI.UI_Active -= DisableMovement;
-    }
-
-    private void OnDestroy()
-    {
-        Tech_EnableUI.UI_Active -= DisableMovement;
+        MovementEnabledChanged?.Invoke(!isOpen);
     }
 }

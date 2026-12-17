@@ -2,22 +2,18 @@ using System;
 using UnityEngine;
 
 /// <summary>
-/// Глобальные события, которые реально нужны разным системам.
-/// <para>
-/// Раньше здесь лежали ещё <c>GoToPoint</c> и <c>AttackTime</c>, но после
-/// перевода врагов на локальные события и <see cref="Camp_PathProvider"/>
-/// они стали не нужны и удалены.
-/// </para>
+/// Глобальные события для разных систем. Старые GoToPoint и AttackTime убраны
+/// после перехода врагов на общий путь.
 /// </summary>
 public static class EventBus
 {
     /// <summary>Башня нашла цель: передаёт себя и позицию ближайшего врага.</summary>
     public static event Action<Tower_SearchTarget, Vector3> OnEnemyDetected;
 
-    /// <summary>Юнит окончательно исчез. Башни убирают его из своих списков.</summary>
+    /// <summary>Юнит окончательно исчез — башни убирают его из списков.</summary>
     public static event Action<Transform> EnemyDied;
 
-    /// <summary>Юнит убит во время штурма; передаётся его вклад в таймер волны.</summary>
+    /// <summary>Юнит убит во время штурма: передаём его вклад в таймер волны.</summary>
     public static event Action<float> OnEnemyDied;
 
     public static void InvokeEnemyDetected(Tower_SearchTarget tower, Vector3 position)
